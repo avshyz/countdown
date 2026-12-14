@@ -102,3 +102,17 @@ And after that merge:
 Then, with pictures of Berlin street art, a U-Bahn entrance and a hooded crow:
 
 > Change the Currywurst stand to Golda Deluxe (it's a sabich store), and some of the buildings should have artistic graffiti on their side. It looks like the crows fly to Weimar to a static point in the sky and then to their spot: make it more natural. Make the foot of the U-Bahn stairs look like it opens to something rather than just a wall. There are weird sticks poking out of the statues: fix. In the ravens' rotation one of them lands on the head of the snowman. Make the windscreen the same colour as the rest of the train's windows. The crows fly through trees in some of the cities: fix. The light spilling from the train should also be on the railroad itself. The ribbon on the ICE should be red, not blue. Remove the flat snow texture; make tiny 3D snow mounds. The crows' bills need work, and they are usually less curved. Notice that crows have this grey body.
+
+Then, with a picture of a set of low-poly model cars, and close-ups from the page:
+
+> In the ravens' route in Weimar, one of the stops would be for one of them to sit on the head of Schiller. Make the cars more like this. The snow on the cars looks artificial: all of them with the same dome. The light should also spill onto the stairs from the U-Bahn station that is lit. What are these things (the three shapes by the white house)? Make the graffiti look more like graffiti and less like textures. On the phone, the top and bottom: is there a way to make this render at full screen? Make the raven animation have more details: a trot instead of this static jump and tilt.
+
+> The rest of the graffiti are good, but this one (the BLN panel) looks plastered. One of the graffiti should be "I ❤️ Hanna": several of them, on several buildings.
+
+> Replace the Kita with something else that is "Berliner". Then: change it to the KitKatClub, as similar as possible to this picture of the building, but use the logo of KitKat. The snowman is too close to the line: move it a bit more to the front. There should be a particle effect of lights and music notes outside the club, changing, shifting lights, and at night the light spilling out should reflect that colour change.
+
+> The ravens have a black thing under them: fix that. The KitKat opens at sundown and closes at sunrise, and we need to reflect that: windows darkened, no music effect, no lights during the day; only at night do people start to appear, with the music effect and the lights. The KitKat also has this cut-off corner. The windows look super weird. More details on the models of the people in the line.
+
+> One of the people in the line is completely naked but for a fig leaf. One of them has a gas mask and a fishnet. One of them has a leash to another.
+
+> Remove the bikes from the club, scale them to an appropriate size for a person, and tie them near the U-Bahn entrance. All of the windows of the KitKat should radiate the same colour, but shift gradually. The particles should show different musical signs: a treble clef, a bass clef, eighths, quarters and so on. The leash is not clearly connected to the other person. The one with the fig leaf should blow out clouds of cold air and be a bit blue around his cheeks.
