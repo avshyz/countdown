@@ -1691,7 +1691,7 @@ function setCam(az, el, dist) {
 let skyTimer = 0;
 /* a small flock of crows: they poke about on the ground in one place, then move on to the next; when the train leaves they fly along to Weimar and carry on there */
 const CROW_SPOTS = { berlin: [[.3, 0, 9.4, [.92, 1.115, 8.3]], [-6.6, 0, 9.4], [.6, 0, 11.6], [5.2, 0, 13.0], [-10.6, 0, 13.9], [-4.2, PY + .05, -1.6], [18.5, 0, 13.0, [17.4, 2.075, 12.6], 3]],
-  weimar: [[5.3, 0, 8.9, [4.85, 1.115, 7.78]], [-.4, 0, 13.6], [-3.8, 0, 8.2], [-11.4, 0, 11.6], [16.8, 0, 7.6], [-4.2, PY + .05, -1.6], [17.0, 0, 5.4]] };
+  weimar: [[5.3, 0, 8.9, [4.85, 1.115, 7.78]], [-.4, 0, 13.6, [3.03, 5.0, 12.13], 1], [-3.8, 0, 8.2], [-11.4, 0, 11.6], [16.8, 0, 7.6], [-4.2, PY + .05, -1.6], [17.0, 0, 5.4]] };
 const crowRand = mulberry32(404), cr = (a, b) => a + (b - a) * crowRand(), crows = [], flock = { where: null, spot: 0, wait: 5 };
 function buildCrow(i) {                                           // a hooded crow in flat facets: grey body, black head, bib, wings and tail. Built facing local +z with its feet at y = 0
   const K = M(0x20212a), GY = M(0xb3b6be), GYD = M(0x9a9da6), SH = M(0x2a2c3a), BK = M(0x3a3a44), EYE = M(0xc9ccd6), g = new THREE.Group();
@@ -1725,7 +1725,7 @@ function buildCrow(i) {                                           // a hooded cr
   return { g, body, head, wings, i, mode: 'ground', pos: V3(), from: V3(), to: V3(), home: V3(), u: 0, dur: 1, delay: 0, yaw: cr(0, 6.28), yaw0: 0, yaw1: 0, act: 'wait', actT: cr(.2, 1.5), actD: 1, off: [[-.75, .3], [.6, .6], [.2, -.65], [-.5, -.45]][i % 4], hover: false, tight: false };
 }
 for (let i = 0; i < 4; i++) crows.push(buildCrow(i));
-const crowHome = (c, id, k) => { const q = CROW_SPOTS[id][k]; c.tight = !!(q[3] && c.i === (q[4] || 0)); return c.tight ? c.home.set(...q[3]) : c.home.set(q[0] + c.off[0], q[1], q[2] + c.off[1]); };   // one bird takes the perch where a spot has one: the table at the food stands, the snowman's hat
+const crowHome = (c, id, k) => { const q = CROW_SPOTS[id][k]; c.tight = !!(q[3] && c.i === (q[4] || 0)); return c.tight ? c.home.set(...q[3]) : c.home.set(q[0] + c.off[0], q[1], q[2] + c.off[1]); };   // one bird takes the perch where a spot has one: the table at the food stands, the snowman's hat, Schiller's head
 const CROW_OBST = { berlin: [[3.5, 8.8, 1.4, 3.9], [2.0, 6.3, 1.0, 3.1], [-6.0, 8.7, .7, 3.8], [-3.1, 9.5, .6, 4.1], [8.6, 5.4, .7, 4.6], [8.7, 10.5, 1.5, 2.3], [17.4, 12.6, .8, 2.3]],
   weimar: [[2.4, 12.1, 2.6, 5.8], [-5.3, 14.0, .6, 4.1], [8.6, 5.4, .7, 4.6], [14.45, 6.3, .9, 7.2], [14.45, 3, .9, 6.8], [14.45, 0, .9, 6.8], [14.45, -3, .9, 6.8], [14.45, -6.6, .9, 7.2]] };   // lamps, the Christmas tree, the monument, poles and the wire between them: [x, z, radius, top]
 function crowCeiling(a, b, id) {                                  // how high a flight from a to b must climb to clear whatever stands under it: tree crowns, roofs, the overhead line, lamps and poles
