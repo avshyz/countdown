@@ -80,3 +80,15 @@ And last:
 After it went live:
 
 > This part of the road (the level crossing) swallows cars. Light should also fall from these windows (the lit ground-floor windows of the blocks). Something is weird about the cars' shadows on the bump.
+>
+> In the transition Weimar just pops in; I want it to fade in. Also don't forget a loading screen, and an exit animation for Berlin.
+>
+> Change the title to something like "so-and-so to departure".
+
+Then a longer list:
+
+> Can we animate the horse's movement? There's something weird about the model of the ICE: part rounded, part squared (reference photos of ICE trains attached). The display's texture is cut by the pole. Snow is hiding the baked shadow.
+>
+> Those "paths" look so weird: the paved areas have nice textures and then come these paths, and they look like they've been plastered on one another. We want these transitions to be more organic.
+>
+> Also, every city has to have a flock of crows: three or four small crows. They stand in a place, scavenge, rummage through things on the ground, and then move to the next spot in the city. During the transition to Weimar they fly "with us" to Weimar, and repeat this behaviour there.

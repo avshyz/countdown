@@ -5,14 +5,14 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238cc8ee'/%3E%3Cpath d='M20 49l-6 9M44 49l6 9' stroke='%232d2f3a' stroke-width='3.5' stroke-linecap='round'/%3E%3Crect x='13' y='9' width='38' height='41' rx='11' fill='%23fffaf0' stroke='%232d2f3a' stroke-width='3'/%3E%3Crect x='19' y='15' width='26' height='12' rx='4' fill='%232d2f3a'/%3E%3Crect x='14.5' y='32' width='35' height='5' fill='%231e3fa8'/%3E%3Ccircle cx='23' cy='42.5' r='2.6' fill='%23ffd84a'/%3E%3Ccircle cx='41' cy='42.5' r='2.6' fill='%23ffd84a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Countdown">
-<meta property="og:description" content="A winter countdown to a train from Berlin to Weimar on Tue 22 Dec, as a low-poly diorama drawn entirely in code.">
+<meta property="og:title" content="Countdown to departure">
+<meta property="og:description" content="Berlin to Weimar, Tue 22 Dec, 07:36. A winter countdown as a low-poly diorama.">
 <meta property="og:url" content="https://avshyz.github.io/countdown/">
 <meta property="og:image" content="https://avshyz.github.io/countdown/docs/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-title" content="Countdown">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Countdown</title>
+<title>Countdown to departure</title>
 <meta name="description" content="A low-poly winter diorama counting down to a train from Berlin to Weimar on Tue 22 Dec: Berlin until 07:36, then Weimar. Drawn entirely in code with Three.js.">
 <meta name="theme-color" content="#bfe6f8">
 <style>
@@ -43,6 +43,18 @@
   body:not(.night) .clock { text-shadow: 0 1px 0 rgba(255,255,255,.7), 0 0 18px rgba(255,255,255,.6); }
   body.night .clock { text-shadow: 0 1px 10px rgba(20,20,50,.55); }
   .fail { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; font-size: 15px; }
+  #loader { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 10px; background: linear-gradient(#8cc8ee, #c4e2f5 44%, #f2eff6 78%, #f8e7ef); transition: opacity .7s ease; }
+  #loader.n { background: linear-gradient(#1f2a52, #333b68 40%, #545377 70%, #7b6c83); }
+  #loader svg { animation: chug 1s ease-in-out infinite; }
+  #loader .rail { width: 126px; height: 4px; border-radius: 2px; background: repeating-linear-gradient(90deg, #2d2f3a 0 10px, transparent 10px 18px); opacity: .55; animation: ties .5s linear infinite; }
+  #loader.n .rail { background-image: repeating-linear-gradient(90deg, #e9e6f2 0 10px, transparent 10px 18px); }
+  #loader p { margin: 8px 20px 0; font: 600 14px/1.4 Nunito, system-ui, sans-serif; color: #2d2f3a; text-align: center; }
+  #loader.n p { color: #fff; }
+  #loader.done { opacity: 0; pointer-events: none; }
+  @keyframes chug { 50% { transform: translateY(-5px); } }
+  @keyframes ties { to { background-position: -18px 0; } }
+  body.still #loader { display: none; }
+  @media (prefers-reduced-motion: reduce) { #loader { transition: none; } #loader svg, #loader .rail { animation: none; } }
   @media (max-width: 640px) { .clock { left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); } }
   @media (prefers-reduced-motion: reduce) { .clock { transition: none; } }
 </style>
@@ -57,6 +69,12 @@
 </script>
 </head>
 <body>
+<div id="loader" role="status" aria-label="Loading">
+  <svg viewBox="0 0 64 64" width="76" height="76" aria-hidden="true"><path d="M20 49l-6 9M44 49l6 9" stroke="#2d2f3a" stroke-width="3.5" stroke-linecap="round"/><rect x="13" y="9" width="38" height="41" rx="11" fill="#fffaf0" stroke="#2d2f3a" stroke-width="3"/><rect x="19" y="15" width="26" height="12" rx="4" fill="#2d2f3a"/><rect x="14.5" y="32" width="35" height="5" fill="#1e3fa8"/><circle cx="23" cy="42.5" r="2.6" fill="#ffd84a"/><circle cx="41" cy="42.5" r="2.6" fill="#ffd84a"/></svg>
+  <div class="rail"></div>
+  <p id="loader-note" hidden>Still loading. If nothing happens, reload the page.</p>
+</div>
+<script>(function () { var l = document.getElementById('loader'), h = new Date().getHours(); if (h < 8 || h >= 16) l.className = 'n'; if (/[?&]still/.test(location.search)) l.style.display = 'none'; window.__loaderTimer = setTimeout(function () { var n = document.getElementById('loader-note'); if (n) n.hidden = false; }, 12000); })();</script>
 <canvas class="sky" id="sky-day" aria-hidden="true"></canvas>
 <canvas class="sky" id="sky-night" aria-hidden="true"></canvas>
 <canvas class="clouds" id="clouds-far" aria-hidden="true"></canvas>
@@ -94,7 +112,7 @@ const smooth = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
 const canvas = document.getElementById('stage');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL }); }
-catch (e) { document.getElementById('fail').style.display = 'grid'; throw e; }
+catch (e) { document.getElementById('fail').style.display = 'grid'; document.getElementById('loader').remove(); throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
@@ -131,7 +149,7 @@ softTex.needsUpdate = true;
 
 const roots = {};                         // two islands on one line: Berlin, then Weimar
 let world = null, glows = null;            // the island being built: its inked meshes, and its additive sprites (hidden during the outline pass)
-function openScene(id) { world = new THREE.Group(); glows = new THREE.Group(); world.add(glows); world.userData = { glows, spots: [], chimneys: [] }; roots[id] = world; scene.add(world); }
+function openScene(id) { world = new THREE.Group(); glows = new THREE.Group(); world.add(glows); world.userData = { glows, spots: [], chimneys: [], zones: [], drifts: [] }; roots[id] = world; scene.add(world); }
 const plainObjs = [];                     // meshes without outlines
 const nightMats = [];                     // [material, strength] lit up at night
 const CLIP = [new THREE.Plane(V3(1, 0, 0), 15.56), new THREE.Plane(V3(-1, 0, 0), 15.56)];   // hides the train inside the tunnels
@@ -325,21 +343,46 @@ const groundTex = kind => paint(2048, Math.round(2048 * BD / BW), (g, W, H) => {
   for (const [x, z, w, d] of FOOT[kind]) shade(x, z, w * .78, d * .95, .34);
   for (const sg of kind === 'weimar' ? [-1] : [-1, 1]) shade(sg * 18.6, TZ, 4.6, 5.0, .32);
   const path = (pts, wd, col, al = 1) => { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = wd * sx; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1]))); g.stroke(); g.globalAlpha = 1; };
+  const mk = document.createElement('canvas'), ly = document.createElement('canvas'); mk.width = ly.width = W; mk.height = ly.height = H; const m = mk.getContext('2d'), q = ly.getContext('2d');
+  /* earth(): any number of lanes and patches become ONE worn surface. Its outline wobbles, its edge thins out into the ground, it is speckled like gravel and grass creeps in at the sides. Nothing is stacked on anything. */
+  const earth = (shapes, col, o = {}) => {
+    const wob = o.wobble ?? .16, edge = [], dab = (x, y, r) => { m.beginPath(); m.arc(x, y, Math.max(1, r), 0, 7); m.fill(); };
+    m.clearRect(0, 0, W, H); m.fillStyle = m.strokeStyle = '#fff'; m.lineCap = m.lineJoin = 'round';
+    for (const s of shapes) {
+      if (s.pts) {                                                  // a lane: a core stroke, then dabs of varying size along both sides
+        const hw = s.w * sx / 2; m.lineWidth = hw * 1.5; m.beginPath(); s.pts.forEach((p, i) => i ? m.lineTo(X(p[0]), Z(p[1])) : m.moveTo(X(p[0]), Z(p[1]))); m.stroke();
+        for (let i = 0; i < s.pts.length - 1; i++) {
+          const ax = X(s.pts[i][0]), ay = Z(s.pts[i][1]), bx = X(s.pts[i + 1][0]), by = Z(s.pts[i + 1][1]), L = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L, ny = (bx - ax) / L;
+          for (let d = 0; d <= L; d += hw * .5) { const t = d / L, cx = ax + (bx - ax) * t, cy = ay + (by - ay) * t; for (const sd of [-1, 1]) { const off = hw * (.5 + r2(-wob, wob)), r = hw * (.5 + r2(0, wob * 1.3)); dab(cx + nx * off * sd, cy + ny * off * sd, r); edge.push([cx + nx * (off + r) * sd, cy + ny * (off + r) * sd]); } }
+        }
+      } else if (s.rect) { const [x0, z0, x1, z1] = s.rect; rrect(m, X(x0), Z(z0), (x1 - x0) * sx, (z1 - z0) * sx, 26); m.fill(); }
+      else {                                                        // a patch: an ellipse with a lumpy rim
+        const cx = X(s.x), cy = Z(s.z), rx = s.rx * sx, ry = s.rz * sx; m.beginPath(); m.ellipse(cx, cy, rx * .8, ry * .8, 0, 0, 7); m.fill();
+        for (let a = 0; a < 6.283; a += .2) { const k = 1 + r2(-wob, wob), r = Math.min(rx, ry) * (.3 + r2(0, .14)); dab(cx + Math.cos(a) * (rx - r) * k, cy + Math.sin(a) * (ry - r) * k, r); edge.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]); }
+      }
+    }
+    q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.shadowColor = '#fff'; q.shadowBlur = o.feather ?? 12; q.drawImage(mk, 0, 0); q.shadowBlur = 0;   // one blur softens the whole outline
+    q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, W, H);
+    q.globalCompositeOperation = 'source-atop';                     // speckles and tone land only on the surface itself
+    for (let i = 0, n = o.speck ?? 26000; i < n; i++) { q.fillStyle = i % 3 ? 'rgba(255,255,255,.24)' : 'rgba(92,72,50,.2)'; const r = r2(.8, 2.4); q.fillRect(R() * W, R() * H, r, r); }
+    for (let i = 0; i < 70; i++) { q.fillStyle = i % 2 ? 'rgba(255,255,255,.1)' : 'rgba(120,96,60,.09)'; q.beginPath(); q.ellipse(R() * W, R() * H, r2(20, 80), r2(12, 40), R() * 3, 0, 7); q.fill(); }
+    g.globalAlpha = o.alpha ?? 1; g.drawImage(ly, 0, 0); g.globalAlpha = 1;
+    if (o.grass !== false) { g.lineWidth = 1.7; g.lineCap = 'round'; for (const [ex, ey] of edge) if (R() < (o.tufts ?? .55)) { const x = ex + r2(-6, 6), y = ey + r2(-6, 6); g.strokeStyle = R() < .6 ? 'rgba(84,170,72,.75)' : 'rgba(178,228,124,.75)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r2(-3, 3), y - r2(4, 9)); g.stroke(); } }
+  };
   if (kind === 'weimar') {
-  path([[-16, TZ], [8.4, TZ]], 4.6, '#b4c684', .6);                         // worn shoulder beside the ballast
-  path([[9.4, -5.5], [-0.8, -5.5]], 2.3, '#cfd49a', .7); path([[9.4, -5.5], [-0.8, -5.5]], 1.8, '#ead7ab');      // lane to the station steps
-  path([[9.4, 12.4], [-3, 12.4], [-9.2, 10.4]], 1.9, '#cfd49a', .7); path([[9.4, 12.4], [-3, 12.4], [-9.2, 10.4]], 1.4, '#e6d0a0');
-  path([[13.8, -10.4], [17.2, -10.4]], 1.5, '#cfd49a', .7); path([[13.8, -10.4], [17.2, -10.4]], 1.05, '#e6d0a0');
-  path([[-13.2, -8.8], [-13.2, -6.2], [-12.2, -4.8]], 1.0, '#e6d0a0', .85);
-  for (const [bx, bz, rx, rz] of [[-7.2, 10.2, 4.2, 2.3], [-3.2, 11.4, 5.2, 1.7], [-10.4, 10.6, 3.4, 1.6], [4.6, 10.8, 3.2, 1.9]]) { g.fillStyle = 'rgba(232,212,170,.82)'; g.beginPath(); g.ellipse(X(bx), Z(bz), rx * sx, rz * sx, 0, 0, 7); g.fill(); }
-  { const x0 = -1.8, x1 = 8.5, z0 = 10.5, z1 = 14.75; g.save(); rrect(g, X(x0), Z(z0), (x1 - x0) * sx, (z1 - z0) * sx, 22); g.clip(); g.fillStyle = '#c9c2b4'; g.fillRect(0, 0, W, H);   // the cobbled square round the monument
-    for (let y = Z(z0), row = 0; y < Z(z1) + 9; y += 8.5, row++) for (let x = X(x0) + (row % 2) * 6; x < X(x1) + 12; x += 12) { g.fillStyle = ['#b7af9f', '#dcd5c7', '#c4bcad', '#aea696', '#d2cabb'][Math.floor(R() * 5)]; g.beginPath(); g.ellipse(x + r2(-1, 1), y + r2(-1, 1), 5.3, 3.7, 0, 0, 7); g.fill(); }
-    g.strokeStyle = 'rgba(110,100,86,.5)'; g.lineWidth = 3; for (const r of [2.2, 3.1]) { g.beginPath(); g.arc(X(2.4), Z(12.1), r * sx, 0, 7); g.stroke(); } g.restore(); }
-  for (const t of TREES.weimar) for (let i = 0, n = Math.round(120 * t.s); i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * 3.0 * t.s; g.fillStyle = i % 3 ? '#f2c230' : '#ffd84a'; g.beginPath(); g.ellipse(X(t.x + Math.cos(a) * d), Z(t.z + Math.sin(a) * d), 3.8, 2.5, R() * 3, 0, 7); g.fill(); }   // gold leaves under every ginkgo
-  path([[13.9, 4.7], [17.8, 4.7], [20.6, 4.3]], 1.0, '#e6d0a0');
+    earth([{ pts: [[-16, TZ], [8.4, TZ]], w: 4.2 }], '#b9c98a', { feather: 22, alpha: .6, speck: 9000, tufts: .2 });           // worn shoulder beside the ballast
+    earth([{ pts: [[9.4, -5.5], [-0.8, -5.5]], w: 2.0 }, { pts: [[9.4, 12.4], [-3, 12.4], [-9.2, 10.4]], w: 1.6 }, { pts: [[13.8, -10.4], [17.2, -10.4]], w: 1.2 }, { pts: [[-13.2, -8.8], [-13.2, -6.2], [-12.2, -4.8]], w: 1.0 }, { pts: [[13.9, 4.7], [17.8, 4.7], [20.6, 4.3]], w: 1.0 },
+      { x: -7.2, z: 10.2, rx: 4.0, rz: 2.2 }, { x: -3.2, z: 11.4, rx: 4.8, rz: 1.6 }, { x: -10.4, z: 10.6, rx: 3.2, rz: 1.5 }, { x: 4.6, z: 10.8, rx: 3.0, rz: 1.8 }], '#e2cf9f', { feather: 16 });   // every lane and trodden patch, as one surface
+    { const x0 = -1.8, x1 = 8.5, z0 = 10.5, z1 = 14.75, cx0 = X(x0), cy0 = Z(z0), cw = (x1 - x0) * sx, ch = (z1 - z0) * sx;                                     // the cobbled square round the monument: its edge breaks up into loose stones
+      earth([{ rect: [x0 + .25, z0 + .25, x1 - .25, z1 - .25] }], '#c9c2b4', { feather: 14, speck: 3000, grass: false });
+      for (let y = cy0 - 16, row = 0; y < cy0 + ch + 18; y += 8.5, row++) for (let x = cx0 - 16 + (row % 2) * 6; x < cx0 + cw + 18; x += 12) {
+        const d = Math.min(x - cx0, cx0 + cw - x, y - cy0, cy0 + ch - y), keep = d > 16 ? 1 : d > -14 ? .12 + .88 * (d + 14) / 30 : 0; if (R() > keep) continue;
+        g.fillStyle = ['#b7af9f', '#dcd5c7', '#c4bcad', '#aea696', '#d2cabb'][Math.floor(R() * 5)]; g.beginPath(); g.ellipse(x + r2(-1, 1), y + r2(-1, 1), 5.3, 3.7, 0, 0, 7); g.fill(); }
+      g.save(); rrect(g, cx0, cy0, cw, ch, 22); g.clip(); g.strokeStyle = 'rgba(110,100,86,.5)'; g.lineWidth = 3; for (const r of [2.2, 3.1]) { g.beginPath(); g.arc(X(2.4), Z(12.1), r * sx, 0, 7); g.stroke(); } g.restore(); }
+    for (const t of TREES.weimar) for (let i = 0, n = Math.round(120 * t.s); i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * 3.0 * t.s; g.fillStyle = i % 3 ? '#f2c230' : '#ffd84a'; g.beginPath(); g.ellipse(X(t.x + Math.cos(a) * d), Z(t.z + Math.sin(a) * d), 3.8, 2.5, R() * 3, 0, 7); g.fill(); }   // gold leaves under every ginkgo
   } else {
-    path([[-16, TZ], [16, TZ]], 4.6, '#bdb5a8', .9);                         // gravel beside the ballast
-    path([[-8.4, 11.6], [7.4, 11.6]], 1.2, '#e7e2d9'); path([[-1.2, 10.2], [-1.2, 14.3]], 1.0, '#e7e2d9');      // paths through the little park
+    earth([{ pts: [[-16, TZ], [16, TZ]], w: 4.4 }], '#bdb5a8', { feather: 10, alpha: .9, speck: 12000, grass: false, wobble: .06 });   // gravel beside the ballast
+    earth([{ pts: [[-9.3, 11.6], [8.3, 11.6]], w: 1.25 }, { pts: [[-1.2, 9.6], [-1.2, 14.9]], w: 1.05 }], '#dcd3c2', { feather: 8, wobble: .11 });   // gravel paths through the little park, one surface where they cross
     for (const x of [ROADX - ROADW / 2 - .28, ROADX + ROADW / 2 + .28]) path([[x, -15], [x, 15]], .34, '#a9a398');                                          // kerbs along the road
   }
   for (let i = 0; i < 90; i++) snow(R() * W, R() * H, r2(16, 46), r2(10, 28), .5);                                // a thin dusting over paths and beds too
@@ -423,8 +466,9 @@ function spill(x, y, z, w, len, ry = 0) {                        // from the wal
   const a = w * .62, b = w * 1.05, g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-a, 0, 0, a, 0, 0, -b, 0, len, b, 0, len], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2)); g.setIndex([0, 2, 1, 1, 2, 3]);
   add(WSP, g, x, y + .075, z, 0, ry, 0);
+  const o = V3(x, 0, z).applyMatrix4(cur()), e = V3(x + Math.sin(ry) * len, 0, z + Math.cos(ry) * len).applyMatrix4(cur()); world.userData.zones.push([o.x, o.z, e.x, e.z, w * 1.05 + .8]);   // remembered, so no snow drift is heaped into the light
 }
-const pool = (x, y, z, r) => add(POOL, new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), x, y + .07, z);   // warm light lying on the ground at night
+const pool = (x, y, z, r) => { add(POOL, new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), x, y + .07, z); const o = V3(x, 0, z).applyMatrix4(cur()); world.userData.zones.push([o.x, o.z, o.x, o.z, r * .62]); };   // warm light lying on the ground at night
 function glow(parent, x, y, z, size, color, list, k = 1) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
   s.position.set(x, y, z); s.scale.setScalar(size); s.userData.k = k; parent.add(s); list.push(s); return s;
@@ -437,6 +481,7 @@ const WINOFF = M(0x7fb9da, { k: 'w0', emissive: 0x30406e, night: 0.25 });
 const LAMP = M(0xfff5d2, { k: 'lamp', emissive: 0xffe6a8, night: 1.0 });
 const TRIM = M(0x70493a), CON = M(0xd9d5cd), CONTOP = M(0xece8e0), STEEL = M(0x4d8a82), BLK = M(0x2f2d38), YEL = M(0xffd42a), WOOD = M(0xc58a55);
 const WIRE = M(0x3d3646, { k: 'wire', plain: true, noCast: true });
+const DRIFT = M(0xf6f9ff, { k: 'drift', emissive: 0x8496c0, night: .26, soft: 1 });   // snow lying on the ground: unlike the snow on roofs and crowns it takes shadows
 const SNOW = M(0xf6f9ff, { k: 'snow', emissive: 0x8496c0, night: .26, noRecv: 1, soft: 1 });   // a light dusting, 22 December
 const lampGlows = [], lampLights = [], xGlowA = [], xGlowB = [], headGlows = [];
 for (let i = 0; i < 6; i++) { const L = new THREE.PointLight(0xffd9a0, 0, 11, 1.6); L.userData.k = 0; if (!LITE) scene.add(L); lampLights.push(L); }   // six lamp lights, moved to whichever island is showing
@@ -579,7 +624,7 @@ function buildStation(kind) {
   face(gleisTex, .54, .54, 5.35, y0 + 2.14, -1.91, 0, { mat: gm }); face(gleisTex, .54, .54, 5.35, y0 + 2.14, -1.99, Math.PI, { mat: gm });
   /* name board */
   const nm = texMat(nameTex, { glow: .3 }), P = M(0x8d95a3), NX = -1.35;
-  for (const sx of [-1.45, 1.45]) box(P, .1, 2.5, .1, NX + sx, y0, -3.5);
+  for (const sx of [-1.45, 1.45]) box(P, .1, 1.46, .1, NX + sx, y0, -3.5);
   box(M(0x16307e), 3.3, 1.08, .08, NX, y0 + 1.42, -3.5);
   face(nameTex, 3.2, 1.0, NX, y0 + 1.96, -3.455, 0, { mat: nm }); face(nameTex, 3.2, 1.0, NX, y0 + 1.96, -3.545, Math.PI, { mat: nm });
   /* ticket machine, snacks, bins, post box, planters */
@@ -693,9 +738,14 @@ function bush(x, z, s = 1, y = 0) {
   for (let i = 0; i < n; i++) blob(M(cols[(i + Math.floor(rand() * 3)) % 3]), rr(.5, .82) * s, x + rr(-.6, .6) * s, y + rr(.25, .5) * s, z + rr(-.6, .6) * s, .8, 3, .2);
   if (rand() < .7) blob(SNOW, rr(.42, .6) * s, x + rr(-.2, .2) * s, y + .8 * s, z + rr(-.2, .2) * s, .4, 2, .12);
 }
+function pruneDrifts() {                                          // once the buildings stand: take away every drift that would lie in a pool or wedge of light
+  const list = bins.get(DRIFT); if (!list) return;
+  const near = (x, z, [ax, az, bx, bz, r]) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0; return Math.hypot(x - ax - dx * t, z - az - dz * t) < r; };
+  for (const [x, z, i0, n] of world.userData.drifts.slice().reverse()) if (world.userData.zones.some(q => near(x, z, q))) list.splice(i0, n).forEach(g => g.dispose());
+}
 function buildGreen(kind) {
   TREES[kind].forEach(t => (kind === 'weimar' ? ginkgo : t.k === 'birke' ? birke : linde)(t));
-  for (const [x, z] of DRIFTS[kind]) { blob(SNOW, rr(.7, 1.15), x, .04, z, .24, 2, .2); if (rand() < .6) blob(SNOW, rr(.4, .65), x + rr(-.9, .9), .03, z + rr(-.6, .6), .26, 2, .2); }
+  for (const [x, z] of DRIFTS[kind]) { const i0 = (bins.get(DRIFT) || []).length; blob(DRIFT, rr(.7, 1.15), x, .04, z, .24, 2, .2); if (rand() < .6) blob(DRIFT, rr(.4, .65), x + rr(-.9, .9), .03, z + rr(-.6, .6), .26, 2, .2); world.userData.drifts.push([x, z, i0, bins.get(DRIFT).length - i0]); }
   [[-17.4, 3.4], [-19.4, -1.2], [-16.4, -1.6], [17.2, -1.6], [19.2, 3.2], [16.5, 3.5]].filter(q => kind !== 'weimar' || q[0] < 0).forEach(([x, z]) => bush(x, z, .85, hillY(x, z) - .35));
   if (kind === 'berlin') {                                          // a city needs only hedges and a few shrubs
     [[-8.3, 10.5, .7], [7.3, 10.5, .7], [-3.6, 10.4, .6], [3.4, 10.4, .6], [-13.9, 4.4, .7], [5.9, 4.6, .7], [-8.6, 4.7, .6], [-2.2, 4.6, .6], [15.3, 11.9, .7], [15.2, -7.9, .9], [-21.9, -9.2, .9], [21.9, -13.9, .8], [-22, 13.9, .7],
@@ -903,6 +953,20 @@ function buildCity() {
 /* road traffic: it queues at the crossing, the bus calls at its stop, and nothing is ever on the rails when the train comes */
 const HEADL = M(0xfff7d6, { k: 'chl', emissive: 0xfff0b0, night: 1.2 }), TAILL = M(0xd8342e, { k: 'ctl', emissive: 0xff2a1c, night: 1.0 }), CARWIN = M(0x3b4658), CARSNOW = M(0xf6f9ff);
 const traffic = { berlin: [], weimar: [] }, carGlows = [], trafficRand = mulberry32(99);
+function addHorse(g) {                                            // the horse is built in parts so it can trot: a body that bobs, and four legs that swing from the hip
+  const HO = M(0x8a5a3a), MA = M(0x3d2a20), DK = M(0x33353f);
+  const body = collect(() => {
+    add(HO, new THREE.IcosahedronGeometry(1, 2), 0, 0, 0, 0, 0, 0, .36, .42, .86);
+    seg(HO, V3(0, .16, .6), V3(0, .76, 1.05), .2, 7, .13); add(HO, new THREE.IcosahedronGeometry(1, 1), 0, .8, 1.26, .5, 0, 0, .14, .16, .32);
+    for (const q of [1, -1]) add(HO, new THREE.ConeGeometry(.045, .14, 4), q * .08, 1.0, 1.08);
+    for (let i = 0; i < 4; i++) blob(MA, .1, 0, .38 + i * .13, .64 + i * .1, 1.2, 0, 0); seg(MA, V3(0, .14, -.82), V3(0, -.56, -.98), .08, 5, .03);
+    box(M(0xe3342f), .78, .05, .7, 0, .41, 0); box(DK, .76, .05, .06, 0, .04, .5);                                       // blanket and harness
+  });
+  body.position.set(0, 1.06, 1.15); g.add(body);
+  const legs = [[-.19, .59, 0], [.19, .65, Math.PI], [-.19, 1.65, Math.PI], [.19, 1.71, 0]].map(([lx, lz, ph]) => {      // diagonal pairs move together
+    const L = collect(() => { cyl(HO, .075, .065, .78, 0, -.82, 0, 6); cyl(DK, .075, .075, .08, 0, -.86, 0, 6); }); L.position.set(lx, .86, lz); L.userData.ph = ph; g.add(L); return L; });
+  g.userData.horse = { body, legs };
+}
 function vehicle(kind, color) {                                   // built facing local +z
   let len = 2.3;
   const g = collect(() => {
@@ -923,12 +987,6 @@ function vehicle(kind, color) {                                   // built facin
       for (const [px, c] of [[-.3, 0xe3342f], [.3, 0xffd84a]]) { blob(M(c), .2, px, 1.38, -1.15, 1.2, 1, 0); blob(M(0xf1c9a5), .12, px, 1.74, -1.13, 1, 1, 0); }   // two passengers
       for (const q of [1, -1]) { seg(DK, V3(q * .5, .78, .2), V3(q * .34, .98, 2.2), .03, 4); box(HEADL, .1, .16, .1, q * .62, 1.2, .16); }
       box(TAILL, .5, .08, .04, 0, .7, -1.77);
-      add(HO, new THREE.IcosahedronGeometry(1, 2), 0, 1.06, 1.9, 0, 0, 0, .36, .42, .86);                                // the horse
-      for (const [lx, lz] of [[-.19, 1.34], [.19, 1.4], [-.19, 2.4], [.19, 2.46]]) { cyl(HO, .075, .065, .78, lx, .04, lz, 6); cyl(DK, .075, .075, .08, lx, 0, lz, 6); }
-      seg(HO, V3(0, 1.22, 2.5), V3(0, 1.82, 2.95), .2, 7, .13); add(HO, new THREE.IcosahedronGeometry(1, 1), 0, 1.86, 3.16, .5, 0, 0, .14, .16, .32);
-      for (const q of [1, -1]) add(HO, new THREE.ConeGeometry(.045, .14, 4), q * .08, 2.06, 2.98);
-      for (let i = 0; i < 4; i++) blob(MA, .1, 0, 1.44 + i * .13, 2.54 + i * .1, 1.2, 0, 0); seg(MA, V3(0, 1.2, 1.08), V3(0, .5, .92), .08, 5, .03);
-      box(M(0xe3342f), .78, .05, .7, 0, 1.47, 1.9); box(DK, .76, .05, .06, 0, 1.1, 2.4);                                 // blanket and harness
       pop();
     } else if (kind === 'tractor') {
       len = 2.7; wheels([-.55], .52, .72); wheels([.85], .28, .56);
@@ -947,6 +1005,7 @@ function vehicle(kind, color) {                                   // built facin
     }
   });
   g.userData.len = len; plainObjs.push(glow(g, 0, .55, len / 2 + .15, kind === 'bus' ? 1.7 : 1.2, 0xfff2c0, carGlows, 1));
+  if (kind === 'kutsche') addHorse(g);
   if (kind === 'bus') { const dm = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .24), texMat(busTex, { glow: .9 })); dm.position.set(0, 1.86, 2.86); plainObjs.push(dm); g.add(dm); }
   return g;
 }
@@ -964,8 +1023,9 @@ function placeCar(c) {
   const cp = tIn < 1 ? sc * L / 2 : tOut > 0 ? 30 - sc * L / 2 : c.p - L / 2;      // a vehicle grows out of one edge of the island and tucks itself into the other; it never hangs over the side
   const hop = tOut > 0 && tOut < 1 ? Math.sin(Math.PI * tOut) : tIn > 0 && tIn < 1 ? Math.sin(Math.PI * tIn) * .45 : 0;   // a little hop and a nod on the way out, a smaller one on the way in
   const zc = a ? 15 - cp : -15 + cp, ax = L * .34 * (a ? -1 : 1), yf = c.hump ? humpY(zc + ax) : 0, yr = c.hump ? humpY(zc - ax) : 0, ride = (yf + yr) / 2;   // front and rear axles follow the road
-  c.g.visible = sc > .01; c.g.position.set(ROADX + (a ? -1 : 1) * ROADW / 4, ride + hop * .36 + (c.bob ? Math.abs(Math.sin(c.p * 2.6)) * .05 : 0), zc);
+  c.g.visible = sc > .01; c.g.position.set(ROADX + (a ? -1 : 1) * ROADW / 4, ride + hop * .36, zc);
   c.g.rotation.set((a ? 1 : -1) * (hop * .3 + Math.atan2(yf - yr, L * .68)), a ? Math.PI : 0, 0); c.g.scale.setScalar(Math.max(.001, sc));
+  if (c.g.userData.horse) { const h = c.g.userData.horse, ph = c.p * 6; for (const L of h.legs) L.rotation.x = Math.sin(ph + L.userData.ph) * .5; h.body.position.y = 1.06 + Math.abs(Math.sin(ph)) * .05; h.body.rotation.x = Math.sin(ph * 2 + .6) * .03; }   // the trot follows the distance covered, so the horse stands when the carriage stands
   c.sh.visible = c.g.visible; c.sh.position.set(c.g.position.x + .45 * sc, c.hump ? 0 : .045, zc - .35 * sc); c.sh.scale.set(2.3 * sc, 1, (L + .9) * sc);
   if (c.hump) { const q = c.sh.geometry.attributes.position, z0 = c.sh.position.z, sz = (L + .9) * sc; for (let i = 0; i < q.count; i++) q.setY(i, humpY(z0 + q.getZ(i) * sz) + .05); q.needsUpdate = true; }   // the painted shadow drapes over the crossing's hump
 }
@@ -1183,43 +1243,57 @@ const ICEMAT = grade(new THREE.MeshToonMaterial({ map: iceTex, gradientMap: grad
 const NL = 3.3, LE = 6.6, LM = 5.4, JOINT = .3, TRAIN_HALF = LE + LM / 2 + JOINT;
 function buildTrain() {
   const BODY = MC(0xf2f3f5), STR = MC(ICE_STRIPE), GLASS = MC(0x23272f), DRK = MC(0x474654), SKIRT = MC(0xb4b9c2), ROOF = MC(0xdfe2e7), DOOR = MC(0xe6e8ea), PAN = MC(0x5c5f6b), Y0 = .28, H = 2.26, W = 2.3, RIB = 1.5;
-  const snout = g => {                                           // squeeze a box into the streamlined nose: lower, narrower and rounder toward the tip
-    g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g, 1e-4);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), t = Math.min(1, Math.max(0, x / NL)), k = (p.getY(i) - Y0) / H, z = p.getZ(i), side = Math.min(1, Math.abs(z) / (W / 2));
-      const lo = Y0 + .27 * H * Math.pow(t, 2.3), hi = Y0 + H * (1 - .5 * Math.pow(t, 1.8));
-      p.setXYZ(i, x - .3 * NL * t * t * side * side - .07 * NL * Math.pow(t, 4) * (2 * k - 1) * (2 * k - 1), lo + (hi - lo) * k, z * (1 - .5 * Math.pow(t, 2.4)) * (1 - .16 * Math.max(0, k - .55)));
-    }
-    g.computeVertexNormals(); return g;
+  const W2 = W / 2, top = Y0 + H, sup = y => W2 * Math.pow(1 - Math.pow((y - RIB) / (top - RIB), 2.4), 1 / 2.4);   // above the window sill the side leans in and rounds over into the roof
+  const PR = [[0, Y0], [W2 - .14, Y0], [W2 - .03, Y0 + .1], [W2, Y0 + .3], [W2, .95], [W2, 1.16], [W2, RIB], [sup(1.75), 1.75], [sup(2.0), 2.0], [sup(2.2), 2.2], [sup(2.36), 2.36], [sup(2.46), 2.46], [sup(2.51), 2.51], [sup(2.535), 2.535], [0, top]];
+  const ROWS = { skirt: [0, 3], low: [3, 4], stripe: [4, 5], mid: [5, 6], win: [6, 8], upper: [8, 10], roof: [10, 14] };   // bands of the section, bottom to top
+  /* one skin for the whole train: the same rounded section runs through every car and tapers into the nose, so nothing turns from square to round along the way */
+  const skinOf = nose0 => (x, i) => {                             // nose0: where this car's nose begins (Infinity for a car without one)
+    let [z, y] = PR[i]; const t = Math.min(1, Math.max(0, (x - nose0) / NL));
+    if (t > 0) { const lo = Y0 + .30 * H * t * t, hi = top - .50 * H * Math.pow(t, 1.8), mid = (lo + hi) / 2, close = Math.sqrt(Math.max(0, 1 - Math.pow(t, 6)));   // lower and narrower, then closing to a rounded tip
+      y = mid + (lo + (hi - lo) * (y - Y0) / H - mid) * close; z *= (1 - .45 * Math.pow(t, 2.2)) * close; }
+    return V3(x, y, z);
   };
-  const shell = (len, cx, doors) => {                            // one car body between cx - len/2 and cx + len/2
-    for (const bx of [cx - len / 2 + 1.15, cx + len / 2 - 1.15]) { box(DRK, 1.9, .26, 1.8, bx, .08, 0); for (const wx of [-.56, .56]) for (const wz of [-1.0, 1.0]) { add(DRK, new THREE.CylinderGeometry(.3, .3, .14, 14), bx + wx, .3, wz, Math.PI / 2, 0, 0); add(MC(0x9aa0ab), new THREE.CylinderGeometry(.13, .13, .15, 10), bx + wx, .3, wz, Math.PI / 2, 0, 0); } }
-    box(SKIRT, len, .3, 2.22, cx, Y0, 0); box(BODY, len, 1.78, W, cx, .56, 0);
-    box(BODY, len, .16, W - .3, cx, 2.3, 0); box(ROOF, len - .06, .1, W - .74, cx, 2.44, 0);                       // shoulders step in toward the roof
-    box(TWIN, len - .5, .5, W + .03, cx, RIB, 0);                                                                    // one slim ribbon of glass
-    for (const s of [1, -1]) {
-      for (let x = cx - len / 2 + 1.3; x < cx + len / 2 - .7; x += 1.05) box(GLASS, .05, .5, .02, x, RIB, s * 1.166);
-      for (const dx of doors) { box(DOOR, .78, 1.72, .02, dx, .6, s * 1.152); box(GLASS, .3, .5, .03, dx, RIB, s * 1.168); for (const e of [-.41, .41]) box(DRK, .03, 1.72, .03, dx + e, .6, s * 1.156); }
+  const patch = (mat, skin, xs, [i0, i1]) => {                     // a strip of skin between two rows of the section, on both sides of the train
+    const nrm = (x, i) => { const u = skin(x + .02, i).sub(skin(x - .02, i)), v = skin(x, Math.min(14, i + 1)).sub(skin(x, Math.max(0, i - 1))), q = u.cross(v); return q.lengthSq() < 1e-10 ? q.set(1, 0, 0) : q.normalize(); };
+    for (const sg of [1, -1]) {
+      const pos = [], nor = [], idx = [], n = i1 - i0 + 1;
+      for (const x of xs) for (let i = i0; i <= i1; i++) { const q = skin(x, i), m = nrm(x, i); pos.push(q.x, q.y, sg * q.z); nor.push(m.x, m.y, sg * m.z); }
+      for (let u = 0; u < xs.length - 1; u++) for (let v = 0; v < n - 1; v++) { const A = u * n + v, B = A + n, C = A + 1, D = B + 1; if (sg > 0) idx.push(A, B, C, B, D, C); else idx.push(A, C, B, B, C, D); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); add(mat, g);
+    }
+  };
+  const endCap = (x, dir, skin, mat) => {                          // closes the open end of a car
+    const pos = [], c = [x, 1.4, 0];
+    for (const sg of [1, -1]) for (let i = 0; i < 14; i++) { const q = skin(x, i), r = skin(x, i + 1), A = [q.x, q.y, sg * q.z], B = [r.x, r.y, sg * r.z]; if (sg * dir > 0) pos.push(...c, ...B, ...A); else pos.push(...c, ...A, ...B); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); add(mat, g);
+  };
+  const bogies = (len, cx) => { for (const bx of [cx - len / 2 + 1.15, cx + len / 2 - 1.15]) { box(DRK, 1.9, .26, 1.8, bx, .08, 0); for (const wx of [-.56, .56]) for (const wz of [-1.0, 1.0]) { add(DRK, new THREE.CylinderGeometry(.3, .3, .14, 14), bx + wx, .3, wz, Math.PI / 2, 0, 0); add(MC(0x9aa0ab), new THREE.CylinderGeometry(.13, .13, .15, 10), bx + wx, .3, wz, Math.PI / 2, 0, 0); } } };
+  const body = (x0, x1, doors, stripeAt, skin) => {                // the straight part of a car: glass ribbon with slim posts, doors, stripe, roof, all painted onto the one skin
+    const mulls = []; for (let x = x0 + 1.3; x < x1 - .7; x += 1.05) if (!doors.some(d => Math.abs(x - d) < .5)) mulls.push(x);
+    const cuts = [x0, x1, x0 + .25, x1 - .25]; for (const d of doors) for (const e of [.39, .36, .15]) cuts.push(d - e, d + e); for (const m of mulls) cuts.push(m - .025, m + .025);
+    const xs = [...new Set(cuts.filter(x => x >= x0 && x <= x1).map(x => +x.toFixed(4)))].sort((a, b) => a - b);
+    for (let j = 0; j < xs.length - 1; j++) {
+      const s2 = [xs[j], xs[j + 1]], x = (s2[0] + s2[1]) / 2, dd = Math.min(9, ...doors.map(d => Math.abs(x - d)));
+      const k = dd < .39 ? (dd > .36 ? 'frame' : dd < .15 ? 'dglass' : 'door') : x < x0 + .25 || x > x1 - .25 ? 'end' : mulls.some(m => Math.abs(x - m) < .025) ? 'mull' : 'win', wall = k === 'frame' ? DRK : k === 'door' || k === 'dglass' ? DOOR : BODY;
+      patch(SKIRT, skin, s2, ROWS.skirt); patch(wall, skin, s2, ROWS.low); patch(k !== 'frame' && stripeAt(x) ? STR : wall, skin, s2, ROWS.stripe); patch(wall, skin, s2, ROWS.mid);
+      patch(k === 'win' ? TWIN : k === 'mull' || k === 'dglass' ? GLASS : wall, skin, s2, ROWS.win); patch(wall, skin, s2, ROWS.upper); patch(ROOF, skin, s2, ROWS.roof);
     }
   };
   const t = collect(() => {
     for (const c of [1, -1]) {                                    // end cars
       push(c * (LM / 2 + JOINT + LE / 2), 0, 0, c > 0 ? 0 : Math.PI);                       // local +x points at this car's nose
-      const b0 = -LE / 2, b1 = LE / 2 - NL;                                               // body runs b0..b1, then the nose
-      shell(b1 - b0, (b0 + b1) / 2, [b1 - .5]);
-      box(STR, .9, .18, 2.34, b0 + .45, .98, 0); box(STR, 1.0, .18, 2.34, b1 - .5, .98, 0);
+      const b0 = -LE / 2, b1 = LE / 2 - NL, skin = skinOf(b1), ts = [0, .08, .16, .25, .34, .43, .52, .61, .7, .786, .86, .92, .96, .985, 1];
+      bogies(b1 - b0, (b0 + b1) / 2); body(b0, b1, [b1 - .5], x => x < b0 + .9 || x > b1 - 1.0, skin); endCap(b0, -1, skin, DRK);
+      for (let j = 0; j < ts.length - 1; j++) {                    // the nose: the stripe runs to the tip, the ribbon ends in the cab window, a dark windscreen wraps over the top
+        const s2 = [b1 + NL * ts[j], b1 + NL * ts[j + 1]], tm = (ts[j] + ts[j + 1]) / 2, shield = tm > .43 && tm < .786;
+        patch(SKIRT, skin, s2, ROWS.skirt); patch(BODY, skin, s2, ROWS.low); patch(STR, skin, s2, ROWS.stripe); patch(BODY, skin, s2, ROWS.mid);
+        patch(tm < .16 ? TWIN : tm < .43 ? GLASS : BODY, skin, s2, ROWS.win); patch(shield ? GLASS : BODY, skin, s2, ROWS.upper); patch(shield ? GLASS : tm < .43 ? ROOF : BODY, skin, s2, ROWS.roof);
+      }
       for (const s of [1, -1]) add(ICEMAT, new THREE.PlaneGeometry(1.0, .37), b0 + 1.48, 1.07, s * 1.158, 0, s > 0 ? 0 : Math.PI, 0);
-      add(BODY, snout(new THREE.BoxGeometry(NL, H, W, 12, 6, 6).translate(NL / 2, Y0 + H / 2, 0)), b1, 0, 0);
-      add(STR, snout(new THREE.BoxGeometry(NL, .18, W + .04, 12, 1, 2).translate(NL / 2, 1.07, 0)), b1, 0, 0);
-      add(SKIRT, snout(new THREE.BoxGeometry(NL, .3, W + .02, 12, 1, 2).translate(NL / 2, Y0 + .15, 0)), b1, 0, 0);
-      add(GLASS, snout(new THREE.BoxGeometry(2.0, .5, W + .034, 8, 1, 2).translate(.7, RIB + .25, 0)), b1, 0, 0);             // the ribbon runs on into the cab
-      add(GLASS, snout(new THREE.BoxGeometry(NL * .42, .66, W * .9, 8, 3, 6).translate(NL * .5, Y0 + H - .31, 0)), b1, 0, 0);    // windscreen over the nose
-      for (const lz of [-.3, .3]) box(c > 0 ? HEAD : TAIL, .08, .1, .2, b1 + NL - .34, 1.0, lz);
-      box(c > 0 ? HEAD : TAIL, .08, .08, .16, b1 + NL * .34, Y0 + H * .9, 0);
+      for (const sg of [1, -1]) { const q = skin(b1 + NL * .9, 6); box(c > 0 ? HEAD : TAIL, .1, .09, .16, q.x + .01, q.y - .06, sg * q.z * .72); }
       pop();
     }
-    shell(LM, 0, [-LM / 2 + .55, LM / 2 - .55]); box(STR, LM, .18, 2.34, 0, .98, 0);                                  // middle car
+    { const skin = skinOf(Infinity); bogies(LM, 0); body(-LM / 2, LM / 2, [-LM / 2 + .55, LM / 2 - .55], () => true, skin); endCap(-LM / 2, -1, skin, DRK); endCap(LM / 2, 1, skin, DRK); }   // middle car
     box(ROOF, 2.4, .12, 1.3, 1.2, 2.54, 0);
     for (const jx of [-1, 1]) box(DRK, JOINT + .1, 1.8, 1.5, jx * (LM / 2 + JOINT / 2), .56, 0);
     const px = -.9, py = 2.56;
@@ -1237,7 +1311,7 @@ for (const id of ['berlin', 'weimar']) {
   openScene(id);
   buildBlock(id); buildTrack(id); buildStation(id); buildTunnels(id); buildWires(id); if (id === 'berlin') buildCrossing(); buildGreen(id);
   if (id === 'berlin') { buildCity(); buildBerlinDetails(); buildTower(-4.6, -12.7, 1.02); } else { buildVillage(); buildWeimarDetails(); buildMonument(2.4, 12.1); }
-  flush(world); buildTraffic(id);
+  pruneDrifts(); flush(world); buildTraffic(id);
 }
 const train = buildTrain(); scene.add(train); for (const s of headGlows) plainObjs.push(s);
 
@@ -1374,8 +1448,10 @@ if (Q.get('scene') === 'weimar' || (seq && seq.kind === 'weimar')) saw.in = saw.
 if (Q.has('arrived')) saw.in = saw.out = saw.weimar = true;                         // ?arrived previews a visit after the whole trip has been seen
 let age = 0, blink = 0, petT = Q.has('pt') ? +Q.get('pt') : 5, trainShown = false, trip = 'berlin', crossingClosed = false, trafficSet = false;
 const RED_OFF = Col(0x3a1c1e), RED_ON = Col(0xff5140), YEL_OFF = Col(0x2e2a22), YEL_ON = Col(0xffc23a);
-function showIslands(e) {                                        // 0 is Berlin, 1 is Weimar; in between they slide past along the line
-  roots.berlin.visible = e < 1; roots.weimar.visible = e > 0;
+let islandE = 0;
+const fade = { berlin: 1, weimar: 0 }, fadeEase = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+function showIslands(e) {                                        // 0 is Berlin, 1 is Weimar; in between they slide past along the line, Weimar fading in, then Berlin fading out
+  islandE = e; roots.berlin.visible = e < 1; roots.weimar.visible = e > 0; fade.weimar = fadeEase(e / .5); fade.berlin = 1 - fadeEase((e - .5) / .46);
   roots.berlin.position.x = -GAP * e; roots.weimar.position.x = GAP * (1 - e);
   const id = e < .5 ? 'berlin' : 'weimar', dx = roots[id].position.x, sp = roots[id].userData.spots;
   lampLights.forEach((L, i) => { const q = sp[i]; if (q) L.position.set(q.x + dx, q.y, q.z); L.userData.k = q ? q.k : 0; });
@@ -1430,7 +1506,7 @@ function stepTrip(dt, now, n) {
 
 /* the running clock: to the departure while in Berlin, to the arrival once on the way */
 const digits = ['cd', 'ch', 'cm', 'cs'].map($), line1 = $('line1'), cap = $('cap');
-let lastSec = -1, lastText = '', lastMinute = -1;
+let lastSec = -1, lastText = '', lastMinute = -1, lastTitle = '';
 function stepClock(now) {
   const inWeimar = trip === 'riding' || trip === 'weimar' || trip === 'arrived', left = Math.max(0, (inWeimar ? ARRIVE : DEPART) - now), sec = Math.ceil(left / 1000) + (inWeimar ? 1e9 : 0);
   let head = '', line, sub;
@@ -1443,6 +1519,9 @@ function stepClock(now) {
     v.forEach((d, i) => { digits[i].textContent = i ? String(d).padStart(2, '0') : String(d); });
     $('count').setAttribute('aria-label', `${v[0]} days, ${v[1]} hours, ${v[2]} minutes`); $('count').classList.toggle('nodays', v[0] === 0);
   }
+  const q = Math.ceil(left / 1000), span = Math.floor(q / 86400) ? `${Math.floor(q / 86400)}d ${Math.floor(q % 86400 / 3600)}h ${Math.floor(q % 3600 / 60)}m` : q >= 3600 ? `${Math.floor(q / 3600)}h ${Math.floor(q % 3600 / 60)}m` : q >= 60 ? `${Math.floor(q / 60)}m` : `${q}s`;
+  const title = head ? (trip === 'slide' ? 'On our way to Weimar' : trip === 'arrived' ? 'Arrived in Weimar' : inWeimar ? 'Arriving in Weimar' : 'Departing') : span + (inWeimar ? ' to arrival' : ' to departure');
+  if (title !== lastTitle) { lastTitle = title; document.title = title; }                                          // the tab shows the time left, like "7d 17h 25m to departure"
   const text = head + '|' + line + '|' + sub;
   if (text !== lastText) { lastText = text; line1.textContent = line; cap.textContent = sub; $('done').textContent = head; document.body.classList.toggle('gone', !!head); }
   const d = new Date(), tick = d.getMinutes() * 60 + d.getSeconds();                                               // the platform clocks tell the real time, to the second, whatever a preview pretends
@@ -1458,9 +1537,74 @@ function setCam(az, el, dist) {
   camera.position.set(tgt.x + dist * Math.sin(a) * Math.cos(e), tgt.y + dist * Math.sin(e), tgt.z + dist * Math.cos(a) * Math.cos(e)); camera.lookAt(tgt);
 }
 let skyTimer = 0;
+/* a small flock of crows: they poke about on the ground in one place, then move on to the next; when the train leaves they fly along to Weimar and carry on there */
+const CROW_SPOTS = { berlin: [[.2, 0, 9.5], [-6.6, 0, 9.4], [.6, 0, 11.6], [5.2, 0, 13.0], [-10.6, 0, 13.9], [-4.2, PY + .05, -1.6], [18.9, 0, 13.0]],
+  weimar: [[5.6, 0, 8.9], [-.4, 0, 13.6], [-3.8, 0, 8.2], [-11.4, 0, 11.6], [16.8, 0, 7.6], [-4.2, PY + .05, -1.6], [17.0, 0, 5.4]] };
+const crowRand = mulberry32(404), cr = (a, b) => a + (b - a) * crowRand(), crows = [], flock = { where: null, spot: 0, wait: 5 };
+function buildCrow(i) {                                           // built facing local +z
+  const K = M(0x25252e), BK = M(0x41414c), g = new THREE.Group();
+  const body = collect(() => { add(K, new THREE.IcosahedronGeometry(1, 1), 0, .2, 0, -.3, 0, 0, .095, .1, .19); add(K, new THREE.BoxGeometry(.09, .02, .2), 0, .16, -.24, .3, 0, 0); for (const sd of [-1, 1]) cyl(BK, .012, .012, .13, sd * .04, 0, .01, 4); });
+  const head = collect(() => { add(K, new THREE.IcosahedronGeometry(1, 1), 0, 0, 0, 0, 0, 0, .074); add(BK, new THREE.ConeGeometry(.027, .13, 4), 0, -.008, .12, Math.PI / 2, 0, 0); }); head.position.set(0, .33, .13);
+  const wings = [-1, 1].map(sd => { const w = collect(() => { add(K, new THREE.BoxGeometry(.3, .02, .19), sd * .15, 0, 0); add(K, new THREE.BoxGeometry(.2, .018, .13), sd * .39, 0, -.03); }); w.position.set(sd * .06, .25, 0); w.userData.sd = sd; w.visible = false; return w; });
+  g.add(body, head, ...wings); g.scale.setScalar(1.3); g.traverse(o => { o.castShadow = false; if (o.isMesh) plainObjs.push(o); }); scene.add(g);   // no shadow, no ink line: they are small and dark anyway
+  return { g, body, head, wings, i, mode: 'ground', pos: V3(), from: V3(), to: V3(), home: V3(), u: 0, dur: 1, delay: 0, yaw: cr(0, 6.28), yaw0: 0, yaw1: 0, act: 'wait', actT: cr(.2, 1.5), actD: 1, off: [[-.4, .25], [.35, .4], [.1, -.4], [-.25, -.15]][i % 4], hover: false };
+}
+for (let i = 0; i < 4; i++) crows.push(buildCrow(i));
+const crowHome = (c, id, k) => { const q = CROW_SPOTS[id][k]; return c.home.set(q[0] + c.off[0], q[1], q[2] + c.off[1]); };
+const crowHover = c => c.home.set(3.2 + c.i * 1.0, 6.4 + (c.i % 2) * .6, 5.4 - c.i * .9);
+function crowFly(c, target, delay, hover) { c.from.copy(c.pos); c.to.copy(target); c.u = 0; c.dur = Math.max(.9, c.from.distanceTo(c.to) / 7.5); c.delay = delay; c.hover = hover; c.mode = 'fly'; }
+function updateCrows(dt, T) {
+  const here = islandE <= 0 ? 'berlin' : islandE >= 1 ? 'weimar' : 'air', still = STILL || RM;
+  if (here !== flock.where) {
+    for (const c of crows) {
+      if (flock.where === null || still) { if (here === 'air') { c.pos.copy(crowHover(c)); c.mode = 'hover'; } else { c.pos.copy(crowHome(c, here, 0)); c.mode = 'ground'; } }
+      else if (here === 'air') crowFly(c, crowHover(c), c.i * .22, true);
+      else crowFly(c, crowHome(c, here, 0), c.i * .3, false);
+    }
+    flock.where = here; flock.spot = 0; flock.wait = cr(7, 11);
+  }
+  if (!still && here !== 'air' && crows.every(c => c.mode === 'ground') && (flock.wait -= dt) <= 0) {              // time to move on: a different spot, each bird leaving a moment after the last
+    let k; do k = Math.floor(crowRand() * CROW_SPOTS[here].length); while (k === flock.spot); flock.spot = k; flock.wait = cr(7, 12);
+    for (const c of crows) crowFly(c, crowHome(c, here, k), c.i * .28 + cr(0, .3), false);
+  }
+  for (const c of crows) {
+    let lift = 0, pitch = 0, nod = 0, air = c.mode !== 'ground';
+    if (!still) {
+      if (c.mode === 'fly' && (c.delay -= dt) <= 0) {
+        c.u = Math.min(1, c.u + dt / c.dur); const e = c.u * c.u * (3 - 2 * c.u), dx = c.to.x - c.from.x, dz = c.to.z - c.from.z;
+        c.pos.lerpVectors(c.from, c.to, e); lift = Math.sin(Math.PI * c.u) * Math.min(4, 1.1 + Math.hypot(dx, dz) * .16) * (c.hover || c.from.y > 3 ? .25 : 1);
+        if (Math.hypot(dx, dz) > .05) c.yaw = Math.atan2(dx, dz);
+        if (c.u >= 1) { c.mode = c.hover ? 'hover' : 'ground'; c.act = 'wait'; c.actT = cr(.2, 1); }
+      } else if (c.mode === 'fly') air = c.from.y > 3;                                                                 // waiting for its turn to take off
+      else if (c.mode === 'ground') {
+        c.actT -= dt;
+        if (c.actT <= 0) {
+          if (c.act !== 'wait') { c.act = 'wait'; c.actT = cr(.25, 1.3); }
+          else { const r = crowRand(); c.act = r < .5 ? 'peck' : r < .78 ? 'hop' : 'look'; c.actD = c.actT = c.act === 'peck' ? cr(.8, 1.3) : c.act === 'hop' ? .34 : .45; c.yaw0 = c.yaw;
+            if (c.act === 'hop') { c.from.copy(c.pos); c.to.set(c.home.x + cr(-.55, .55), c.home.y, c.home.z + cr(-.55, .55)); c.yaw1 = Math.atan2(c.to.x - c.from.x, c.to.z - c.from.z); } else c.yaw1 = c.yaw + cr(-1.5, 1.5); }
+        }
+        const k = c.act === 'wait' ? 0 : 1 - Math.max(0, c.actT) / c.actD;
+        if (c.act === 'peck') { const d = Math.abs(Math.sin(k * Math.PI * 3)); pitch = .45 * d; nod = .9 * d; }             // three quick dips at whatever is lying there
+        else if (c.act === 'hop') { c.pos.lerpVectors(c.from, c.to, k); lift = Math.sin(Math.PI * k) * .13; c.yaw = c.yaw1; }
+        else if (c.act === 'look') c.yaw = c.yaw0 + (c.yaw1 - c.yaw0) * k;
+      }
+    }
+    if (c.mode === 'hover') { air = true; c.yaw = Math.PI / 2; lift = Math.sin(T * 1.7 + c.i * 1.9) * .35; c.pos.copy(c.home); c.pos.z += Math.sin(T * .9 + c.i) * .5; }   // keeping pace beside the train's way
+    c.g.position.set(c.pos.x, c.pos.y + lift, c.pos.z); c.g.rotation.set(0, c.yaw, 0);
+    c.body.rotation.x = air ? .25 : pitch; c.head.rotation.x = air ? .2 : nod; c.head.position.y = air ? .3 : .33 - pitch * .1; c.head.position.z = .13 + pitch * .06;
+    for (const w of c.wings) { w.visible = air; w.rotation.z = w.userData.sd * (.15 + .8 * Math.sin(T * 21 + c.i * 1.3)); }
+  }
+}
+const fadeRT = new THREE.WebGLRenderTarget(4, 4, { samples: LITE ? 2 : 4 }), fadeScene = new THREE.Scene(), fadeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const fadeMat = new THREE.ShaderMaterial({ uniforms: { t: { value: fadeRT.texture }, f: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: 'uniform sampler2D t; uniform float f; varying vec2 vUv; void main() { vec4 c = texture2D(t, vUv); gl_FragColor = linearToOutputTexel(vec4(c.rgb, 1.)); gl_FragColor.rgb *= f; gl_FragColor.a = c.a * f; }' });
+{ const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fadeMat); q.frustumCulled = false; fadeScene.add(q); const v = renderer.getDrawingBufferSize(new THREE.Vector2()); fadeRT.setSize(v.x, v.y); }
 function resize(first) {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  { const v = renderer.getDrawingBufferSize(new THREE.Vector2()); fadeRT.setSize(v.x, v.y); }
   if (!first && !userMoved && !Q.has('dist')) { const d = camera.position.clone().sub(tgt); camera.position.copy(tgt).add(d.setLength(fitDist())); }
   clearTimeout(skyTimer); skyTimer = setTimeout(() => { paintSky(skyDay, false); paintSky(skyNight, true); paintAllClouds(); }, first ? 0 : 120);
 }
@@ -1473,22 +1617,37 @@ controls.autoRotate = !RM && !STILL;                             // slow orbit; 
 
 /* ------------------------------------------------------------------ loop */
 let last = performance.now(), frames = 0, shadowSig = '';
+function drawScene() {                                           // colour pass, then the ink pass over the outlined meshes only
+  renderer.render(scene, camera);
+  for (const id in roots) roots[id].userData.glows.visible = false; for (const o of plainObjs) o.visible = false;
+  effect.renderOutline(scene, camera);
+  for (const id in roots) roots[id].userData.glows.visible = true; for (const o of plainObjs) o.visible = true;
+}
 function tick(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t; age += dt; blink += dt;
   if (!RM && !STILL) petT += dt;
   const now = nowMs(), target = FORCE ? (FORCE === 'night' ? 1 : 0) : nightAt(new Date(now));
   nightAmt = nightAmt < 0 || STILL || RM ? target : nightAmt + (target - nightAmt) * Math.min(1, dt * 1.5);
   applyNight(nightAmt); stepTrip(dt, now, nightAmt); stepClock(now); updatePetals(petT); updateSmoke(petT);
-  controls.update(); stepSky(dt);
+  updateCrows(dt, age); controls.update(); stepSky(dt);
   const sig = (seq ? 'q' : '') + train.visible + train.position.x.toFixed(2) + roots.berlin.visible + roots.berlin.position.x.toFixed(1) + roots.weimar.visible + roots.weimar.position.x.toFixed(1) + (arms[0] ? (arms[0].rotation.x + arms[0].rotation.z).toFixed(2) : '');
   if (seq || sig !== shadowSig || frames < 3) { shadowSig = sig; renderer.shadowMap.needsUpdate = true; }   // rebake only while the train, the barriers or the islands move
   renderer.info.reset();
-  renderer.render(scene, camera);
-  for (const id in roots) roots[id].userData.glows.visible = false; for (const o of plainObjs) o.visible = false;
-  effect.renderOutline(scene, camera);                       // ink pass over the outlined meshes only
-  for (const id in roots) roots[id].userData.glows.visible = true; for (const o of plainObjs) o.visible = true;
-  if (Q.has('debug')) window.__dbg = { trainX: train.visible ? train.position.x : null, half: TRAIN_HALF, closed: crossingClosed, cars: traffic.berlin.map(c => [c.lane, c.p, c.len, c.g.visible, c.g.scale.x, c.g.position.y, c.g.position.z, c.g.rotation.y, c.g.position.x, c.sh.position.x, c.sh.position.z, c.sh.visible, c.g.children.filter(o => o.castShadow).length]) };   // ?debug exposes positions for the collision test
+  const F = roots.weimar.visible && fade.weimar < .999 ? 'weimar' : roots.berlin.visible && fade.berlin < .999 ? 'berlin' : null;
+  if (!F) drawScene();
+  else {                                                     // an island that is fading is drawn on its own into a buffer, then laid over the frame at its opacity
+    const O = F === 'weimar' ? 'berlin' : 'weimar', ov = roots[O].visible, tv = train.visible;
+    roots[F].visible = false; drawScene();
+    roots[F].visible = true; roots[O].visible = false; train.visible = false; petals.visible = false;
+    if (fade[F] > .004) {
+      renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(fadeRT); drawScene(); renderer.setRenderTarget(null);
+      fadeMat.uniforms.f.value = fade[F]; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(fadeScene, fadeCam); renderer.autoClear = ac;
+    }
+    roots[O].visible = ov; train.visible = tv; petals.visible = true; renderer.shadowMap.needsUpdate = true;
+  }
+  if (Q.has('debug')) window.__dbg = { trainX: train.visible ? train.position.x : null, half: TRAIN_HALF, closed: crossingClosed, cars: traffic.berlin.map(c => [c.lane, c.p, c.len, c.g.visible, c.g.scale.x, c.g.position.y, c.g.position.z, c.g.rotation.y, c.g.position.x, c.sh.position.x, c.sh.position.z, c.sh.visible, c.g.children.filter(o => o.castShadow).length]), e: islandE, crows: crows.map(c => [c.mode, c.act, +c.g.position.x.toFixed(2), +c.g.position.y.toFixed(2), +c.g.position.z.toFixed(2)]) };   // ?debug exposes positions for the collision test
   if (++frames === 6) window.__stats = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, meshes: roots.berlin.children.length + roots.weimar.children.length };
+  if (frames === 3) { const L = $('loader'); if (L) { L.classList.add('done'); clearTimeout(window.__loaderTimer); setTimeout(() => L.remove(), 800); } }   // the first frames are on screen: lift the loading screen
   if (frames === 8) window.__ready = true;
   requestAnimationFrame(tick);
 }
