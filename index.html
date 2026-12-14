@@ -610,8 +610,10 @@ function house(x, z, ry, w, d, h, o = {}) {                         // Fachwerk:
     box(M(0x8a5a3c), 1.15, .17, .22, wx, wy - .3, zf + .16); for (let i = 0; i < 5; i++) blob(M(i % 2 ? 0xe0463c : 0x3f9a50), .09, wx - .42 + i * .21, wy - .09, zf + .18, 1, 0, 0);
   };
   const g0 = two ? .82 : 1.2, gh = two ? .86 : 1.0;
-  fw(w * .22, g0, gh, rand() < .85); spill(w * .22, 0, zf + .06, 1.0, 2.1);
-  win(-w * .22, g0, -zf, .95, gh, 1, rand() < .6); win(w * .22, g0, -zf, .95, gh, 1, rand() < .6); win(xf, g0, 0, .95, gh, 2, rand() < .8); win(-xf, g0, 0, .95, gh, 3, rand() < .8);
+  const l0 = rand() < .85, lb = [rand() < .6, rand() < .6, rand() < .8, rand() < .8];
+  fw(w * .22, g0, gh, l0); if (l0) spill(w * .22, 0, zf + .06, 1.0, 2.1);
+  win(-w * .22, g0, -zf, .95, gh, 1, lb[0]); win(w * .22, g0, -zf, .95, gh, 1, lb[1]); win(xf, g0, 0, .95, gh, 2, lb[2]); win(-xf, g0, 0, .95, gh, 3, lb[3]);
+  if (lb[0]) spill(-w * .22, 0, -zf - .06, .9, 1.8, Math.PI); if (lb[1]) spill(w * .22, 0, -zf - .06, .9, 1.8, Math.PI); if (lb[2]) spill(xf + .06, 0, 0, .9, 1.8, Math.PI / 2); if (lb[3]) spill(-xf - .06, 0, 0, .9, 1.8, -Math.PI / 2);
   if (two) { const u = mid + .36; fw(-w * .24, u, .84, rand() < .8); fw(w * .24, u, .84, rand() < .8); win(xf, u, 0, .9, .84, 2, rand() < .7); win(-xf, u, 0, .9, .84, 3, rand() < .7); win(0, u, -zf, 1.1, .84, 1, rand() < .6); }
   win(xf, h + rise * .12, 0, .6, .5, 2, rand() < .6); win(-xf, h + rise * .12, 0, .6, .5, 3, rand() < .6);
   gable(M(o.roof ?? 0xb9472e), W, w, d, rise, h, .45, .2, M(o.cap ?? 0x93392a), 3);
@@ -827,21 +829,21 @@ function platte(x, z, ry, w, d, floors, accent, o = {}) {       // a panel-built
       if (!(f === 0 && Math.abs(wx - dx) < bw * .55)) {
         if (style === 'turm') {                                       // a point block: loggia stacks at both corners, a calm window grid between them
           if ((b === 0 || b === bays - 1) && f > 0) { box(M(0x566173), bw * .84, .8, .05, wx, wy - .16, zf + .02); box(lit(.55), bw * .4, .56, .05, wx + (b ? -1 : 1) * bw * .15, wy - .02, zf + .035); box(ACC, bw * .9, .36, .14, wx, wy - .27, zf + .08); }
-          else { box(FR, bw * .66, .62, .05, wx, wy - .04, zf + .02); box(lit(.62), bw * .52, .5, .05, wx, wy + .02, zf + .04); box(M(0xddd6c9), bw * .66, .16, .04, wx, wy - .3, zf + .02); }
+          else { const m = lit(.62); box(FR, bw * .66, .62, .05, wx, wy - .04, zf + .02); box(m, bw * .52, .5, .05, wx, wy + .02, zf + .04); box(M(0xddd6c9), bw * .66, .16, .04, wx, wy - .3, zf + .02); if (!f && m !== WINOFF) spill(wx, 0, zf + .12, bw * .5, 1.9); }
         } else if (style === 'loggia' && b % 2 === 0 && f > 0) {            // a recessed loggia behind a coloured parapet
           box(M(0x566173), bw * .84, .8, .05, wx, wy - .16, zf + .02); box(lit(.55), bw * .38, .56, .05, wx - bw * .18, wy - .02, zf + .035); box(f % 2 ? ACC : ACC2, bw * .9, .34, .13, wx, wy - .25, zf + .075);
         } else if (style === 'mosaik') {
           if (f > 0) { box(FR, bw * .56, .56, .05, wx, wy - .02, zf + .02); box(lit(.62), bw * .44, .44, .05, wx, wy + .04, zf + .04); }
-          else box(WIN, bw * .8, .9, .05, wx, .56, zf + .03);                                                                              // shop windows at street level
+          else { box(WIN, bw * .8, .9, .05, wx, .56, zf + .03); spill(wx, 0, zf + .14, bw * .7, 2.2); }                                     // shop windows at street level
         } else {
-          box(FR, bw * .7, .62, .05, wx, wy - .04, zf + .02); box(lit(.62), bw * .56, .5, .05, wx, wy + .02, zf + .04);
+          const m = lit(.62); box(FR, bw * .7, .62, .05, wx, wy - .04, zf + .02); box(m, bw * .56, .5, .05, wx, wy + .02, zf + .04); if (!f && m !== WINOFF) spill(wx, 0, zf + .12, bw * .52, 1.9);
           if (style === 'balkon' && f > 0 && (b + f) % 2 === 0) box(b % 3 ? ACC : ACC2, bw * .86, .36, .22, wx, wy - .43, zf + .11);        // balcony boxes in two colours
         }
       }
-      box(FR, bw * .6, .56, .05, wx, wy - .02, -zf - .02); box(lit(.5), bw * .48, .44, .05, wx, wy + .04, -zf - .04);
+      { const m = lit(.5); box(FR, bw * .6, .56, .05, wx, wy - .02, -zf - .02); box(m, bw * .48, .44, .05, wx, wy + .04, -zf - .04); if (!f && m !== WINOFF) spill(wx, 0, -zf - .12, bw * .45, 1.6, Math.PI); }
     }
   }
-  for (const s of [1, -1]) { if (o.mural && s > 0) continue; box(ACC, .05, h - 1.3, d * .36, s * (xf + .01), .85, 0); for (let f = 0; f < floors; f++) box(lit(.5), .05, .42, .5, s * (xf + .035), 1.06 + f * FH, 0); }
+  for (const s of [1, -1]) { if (o.mural && s > 0) continue; box(ACC, .05, h - 1.3, d * .36, s * (xf + .01), .85, 0); for (let f = 0; f < floors; f++) { const m = lit(.5); box(m, .05, .42, .5, s * (xf + .035), 1.06 + f * FH, 0); if (!f && m !== WINOFF) spill(s * (xf + .12), 0, 0, .5, 1.5, s * Math.PI / 2); } }
   if (o.mural) faceLocal(muralTex, d * .82, Math.min(h - 1.2, d * 1.23), xf + .02, .7 + Math.min(h - 1.2, d * 1.23) / 2, 0, Math.PI / 2);
   if (style === 'mosaik') {                                         // the frieze runs round all four sides above the shops
     const mm = texMat(mosaikTex); for (const [fw, lx, lz, lr] of [[w, 0, zf + .03, 0], [w, 0, -zf - .03, Math.PI], [d, xf + .03, 0, Math.PI / 2], [d, -xf - .03, 0, -Math.PI / 2]]) { const fm = faceLocal(mosaikTex, fw, .46, lx, 1.72, lz, lr, { mat: mm }); const uv = fm.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * fw / 5.2); }
@@ -954,15 +956,18 @@ function buildTraffic(id) {
   const fleet = id === 'berlin'
     ? [['bus', 0xffd21f, 'A', 3.5, 2.5, 8.6], ['car', 0xe3342f, 'A', 17, 3.5], ['taxi', 0xf3e9c8, 'A', 25, 3.2], ['trabi', 0x8fd3c1, 'B', 5, 2.9], ['van', 0xf7f5ee, 'B', 16, 3.1], ['car', 0x3f86dd, 'B', 26, 3.6]]
     : [['car', 0xe3342f, 'A', 9, 3.2], ['trabi', 0xf7a8b8, 'A', 22, 2.8], ['tractor', 0x3f9a50, 'B', 22, 1.7], ['kutsche', 0, 'B', 8, 1.35]];
-  for (const [kind, color, lane, p, vmax, halt] of fleet) { const g = vehicle(kind, color); roots[id].add(g); g.traverse(o => { o.castShadow = false; }); const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat); sh.renderOrder = 1; plainObjs.push(sh); roots[id].add(sh); const c = { g, sh, lane, p, v: vmax, vmax, len: g.userData.len, halt, wait: 0, bob: kind === 'kutsche' }; traffic[id].push(c); placeCar(c); }
+  for (const [kind, color, lane, p, vmax, halt] of fleet) { const g = vehicle(kind, color); roots[id].add(g); g.traverse(o => { o.castShadow = false; }); const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, id === 'berlin' ? 12 : 1).rotateX(-Math.PI / 2), blobMat); sh.renderOrder = 1; sh.frustumCulled = false; plainObjs.push(sh); roots[id].add(sh); const c = { g, sh, lane, p, v: vmax, vmax, len: g.userData.len, halt, wait: 0, bob: kind === 'kutsche', hump: id === 'berlin' }; traffic[id].push(c); placeCar(c); }
 }
+const humpY = z => { const d = Math.abs(z - TZ); return d <= 1.6 ? .47 : d >= 2.75 ? 0 : .47 * (2.75 - d) / 1.15; };   // the road rises over the rails at Berlin's crossing
 function placeCar(c) {
   const a = c.lane === 'A', L = c.len, tIn = c.p / L, tOut = (c.p - 30) / L, sc = Math.max(0, Math.min(1, tIn, 1 - tOut));
   const cp = tIn < 1 ? sc * L / 2 : tOut > 0 ? 30 - sc * L / 2 : c.p - L / 2;      // a vehicle grows out of one edge of the island and tucks itself into the other; it never hangs over the side
   const hop = tOut > 0 && tOut < 1 ? Math.sin(Math.PI * tOut) : tIn > 0 && tIn < 1 ? Math.sin(Math.PI * tIn) * .45 : 0;   // a little hop and a nod on the way out, a smaller one on the way in
-  c.g.visible = sc > .01; c.g.position.set(ROADX + (a ? -1 : 1) * ROADW / 4, hop * .36 + (c.bob ? Math.abs(Math.sin(c.p * 2.6)) * .05 : 0), a ? 15 - cp : -15 + cp);
-  c.g.rotation.set((a ? 1 : -1) * hop * .3, a ? Math.PI : 0, 0); c.g.scale.setScalar(Math.max(.001, sc));
-  c.sh.visible = c.g.visible; c.sh.position.set(c.g.position.x + .45 * sc, .045, c.g.position.z - .35 * sc); c.sh.scale.set(2.3 * sc, 1, (L + .9) * sc);
+  const zc = a ? 15 - cp : -15 + cp, ax = L * .34 * (a ? -1 : 1), yf = c.hump ? humpY(zc + ax) : 0, yr = c.hump ? humpY(zc - ax) : 0, ride = (yf + yr) / 2;   // front and rear axles follow the road
+  c.g.visible = sc > .01; c.g.position.set(ROADX + (a ? -1 : 1) * ROADW / 4, ride + hop * .36 + (c.bob ? Math.abs(Math.sin(c.p * 2.6)) * .05 : 0), zc);
+  c.g.rotation.set((a ? 1 : -1) * (hop * .3 + Math.atan2(yf - yr, L * .68)), a ? Math.PI : 0, 0); c.g.scale.setScalar(Math.max(.001, sc));
+  c.sh.visible = c.g.visible; c.sh.position.set(c.g.position.x + .45 * sc, c.hump ? 0 : .045, zc - .35 * sc); c.sh.scale.set(2.3 * sc, 1, (L + .9) * sc);
+  if (c.hump) { const q = c.sh.geometry.attributes.position, z0 = c.sh.position.z, sz = (L + .9) * sc; for (let i = 0; i < q.count; i++) q.setY(i, humpY(z0 + q.getZ(i) * sz) + .05); q.needsUpdate = true; }   // the painted shadow drapes over the crossing's hump
 }
 function stepTraffic(id, dt, closed) {
   for (const lane of ['A', 'B']) {

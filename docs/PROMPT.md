@@ -76,3 +76,7 @@ And last:
 > Light should not just come from nothing; it should come from windows, doors and so on. Use baked-in shadows so performance doesn't suffer. Make the mound less long: it has a flat part and then the pencil curve; make it just the pencil curve, right now it is far too dominant in the scene. After that, optimise performance for mobile; baked-in shadows among other things.
 >
 > About the mound: make its outline more like an ease-out curve (easeOutCubic); no need for it to protrude out of the scene.
+
+After it went live:
+
+> This part of the road (the level crossing) swallows cars. Light should also fall from these windows (the lit ground-floor windows of the blocks). Something is weird about the cars' shadows on the bump.

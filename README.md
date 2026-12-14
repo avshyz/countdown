@@ -56,7 +56,7 @@ python3 -m http.server 8000
 
 Measured on 14 December 2026 unless marked as an estimate.
 
-- `index.html`: 1493 lines, 148770 bytes.
+- `index.html`: 1498 lines, 150135 bytes.
 - 115 meshes across both islands, one island drawn at a time: 153 draw calls and about 199,000 triangles per frame in Berlin with the train and six vehicles in view; 95 calls and about 277,000 triangles in Weimar; 207 calls during the ride, when both islands are on screen.
 - Shadows are baked: the shadow map is redrawn only while the train, the barriers or the islands move, and vehicles carry a painted shadow. Before that change the same views took 193 and 119 calls, 330,000 and 513,000 triangles. Night light on the ground is painted too: wedges from doors and windows, pools under lamps.
 - On phones and tablets (narrow screen or coarse pointer) the lamp point lights are left out of the shaders and the shadow map is 1024 pixels. This path was exercised only in headless Chrome at phone size, not on a real phone.
