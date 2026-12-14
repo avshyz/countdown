@@ -92,3 +92,13 @@ Then a longer list:
 > Those "paths" look so weird: the paved areas have nice textures and then come these paths, and they look like they've been plastered on one another. We want these transitions to be more organic.
 >
 > Also, every city has to have a flock of crows: three or four small crows. They stand in a place, scavenge, rummage through things on the ground, and then move to the next spot in the city. During the transition to Weimar they fly "with us" to Weimar, and repeat this behaviour there.
+
+And after that merge:
+
+> Make the snow covering the mounds look more realistic, it's too square now. The U-Bahn stairs are flat; they should lead downstairs. The change you made (to the snow patches) looks bad. There are so many garbage bins in Berlin: remove some, keep about three. One of the crows' spots is the Currywurst stand in Berlin and the sausage stand in Weimar: they're around it, but one of them is on the table itself. Put more detail and polygons into the car models. The ICE windows should be curved (compare the sides in the reference photo); the doors should light up too, and the windows. More detail on the horse and the passengers, make it look cooler. Any chance of light spilling from the train? And improve the raven model.
+>
+> (With pictures of low-poly cars and faceted low-poly birds:) this is the style of low-poly cars I want for reference, and birds: apply it to the crows.
+
+Then, with pictures of Berlin street art, a U-Bahn entrance and a hooded crow:
+
+> Change the Currywurst stand to Golda Deluxe (it's a sabich store), and some of the buildings should have artistic graffiti on their side. It looks like the crows fly to Weimar to a static point in the sky and then to their spot: make it more natural. Make the foot of the U-Bahn stairs look like it opens to something rather than just a wall. There are weird sticks poking out of the statues: fix. In the ravens' rotation one of them lands on the head of the snowman. Make the windscreen the same colour as the rest of the train's windows. The crows fly through trees in some of the cities: fix. The light spilling from the train should also be on the railroad itself. The ribbon on the ICE should be red, not blue. Remove the flat snow texture; make tiny 3D snow mounds. The crows' bills need work, and they are usually less curved. Notice that crows have this grey body.
