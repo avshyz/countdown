@@ -1,0 +1,76 @@
+# Countdown
+
+**Live: https://avshyz.github.io/countdown/** · [storybook](https://avshyz.github.io/countdown/storybook.html)
+
+A winter train trip as a low-poly diorama. Before departure you see a small corner of Berlin and a countdown to **07:36**. When the train leaves, Berlin slides away and Weimar comes up, with a countdown to the arrival at **09:50**.
+
+![Berlin by day](docs/berlin-day.png)
+![Berlin at night](docs/berlin-night.png)
+![The ride](docs/ride.png)
+![Weimar](docs/weimar-day.png)
+
+One HTML file. Every shape is made from primitives in code and every texture is painted on a canvas at load. It fetches two things: Three.js from jsDelivr and the Nunito font from Google Fonts.
+
+## What it does
+
+- **Berlin**, until 07:36: the TV Tower, four kinds of pastel Plattenbau (one with a bear mural, one with a tiled frieze), an old stucco townhouse squeezed between them, a Kita, a Späti, a U-Bahn entrance, a photo booth, a Currywurst stand, a Christmas market hut, orange street bins, pink water pipes along the back street, an advertising column and a snowman. Cars, a taxi, a van and a yellow double-decker drive the road; the bus calls at its stop. The countdown runs to the departure.
+- **One hour before**: the train pulls in to Gleis 1 (once, on your first visit in that hour, or live at 06:36). After that it waits at the platform.
+- **07:36**, or your first visit after it: the crossing goes yellow, then red, the traffic queues at the stop lines, the barriers drop, the train leaves, and the two islands change places.
+- **Weimar**, from then on: the end of the line, with a buffer stop, half-timbered houses, smoking chimneys, golden ginkgo trees, a white Bauhaus cube, a Thuringian bratwurst stand, a horse carriage and a tractor on the road, and the Goethe and Schiller monument on its cobbled square. The countdown runs to 09:50.
+- **09:50**, or your first visit after it: the train pulls in at Weimar. After that it stands there.
+- Day and night follow your own clock, using Berlin's sunrise and sunset for the date. The platform clocks show the real time, to the second, even in a preview. Clouds drift, snow falls, the camera orbits slowly; drag to turn, scroll or pinch to zoom, and the sky follows: it slides as you turn, rises and falls with the tilt, and comes closer as you zoom in.
+- What you have already seen is remembered in the browser (localStorage). With reduced motion switched on in the system nothing animates: you see where things stand.
+
+## Storybook
+
+[storybook.html](storybook.html) lists every state and transition, each started at a pretend moment, with switches for day or night and a phone-sized frame. It never changes what a real visitor has stored.
+
+The same previews work by hand on `index.html`:
+
+| Parameter | Effect |
+|---|---|
+| `?now=2026-12-22T07:35:50%2B01:00` | pretend it is this moment; the clock keeps running from there |
+| `&parked=1` | as a return visit in the last hour: the train is already at the platform |
+| `&scene=weimar` | as someone who already saw the departure |
+| `&arrived=1` | as someone who has seen the whole trip |
+| `&mode=day` or `&mode=night` | pin the sky |
+| `&still=1&seq=depart:11.6` | freeze a sequence at that second: `arrive`, `depart`, `slide` or `weimar` |
+
+## Change it
+
+All in `index.html`:
+
+- `DEPART` and `ARRIVE`: the two times. The date lines in the overlay are plain strings in `stepClock`.
+- `WINDOW`: how long before departure the train pulls in.
+- `ICE_STRIPE`: the band colour. Blue here; `0xd8232a` gives the classic red.
+
+## Run it
+
+Open it through any static server (ES modules do not load from `file://`):
+
+```bash
+python3 -m http.server 8000
+```
+
+## Numbers
+
+Measured on 14 December 2026 unless marked as an estimate.
+
+- `index.html`: 1493 lines, 148770 bytes.
+- 115 meshes across both islands, one island drawn at a time: 153 draw calls and about 199,000 triangles per frame in Berlin with the train and six vehicles in view; 95 calls and about 277,000 triangles in Weimar; 207 calls during the ride, when both islands are on screen.
+- Shadows are baked: the shadow map is redrawn only while the train, the barriers or the islands move, and vehicles carry a painted shadow. Before that change the same views took 193 and 119 calls, 330,000 and 513,000 triangles. Night light on the ground is painted too: wedges from doors and windows, pools under lamps.
+- On phones and tablets (narrow screen or coarse pointer) the lamp point lights are left out of the shaders and the shadow map is 1024 pixels. This path was exercised only in headless Chrome at phone size, not on a real phone.
+- 2.0 ms per frame (median; 3.0 at the 95th percentile) at 1920x1080 at 2x, and 2.0 (2.8) at 390x844 at 3x; frame limiter off, headless Chrome on an Apple M5 Pro. A desktop GPU hides most of the saving; the point of the baked shadows is the phone.
+- Collision check: eight live departures started at different moments in the traffic, every frame sampled. No vehicle was on the rails while the train was on the road; the closest came to 2.2 units.
+- Edge check: 45 seconds of traffic, every frame sampled. Every vehicle faced the way it drove, none hung over the island's edge, and each one that left did so with its hop (19 exits seen).
+- Built in one session of about 2.6 hours with Claude Code (Claude Fable 5.2): 9 rounds of render, critique and fix, 11 critic subagents, at most 3 at once. The last four rounds were steered by the person it was built for and were not scored by critics.
+- Checked in headless Chrome only. Not tested in Safari, Firefox or on a real phone.
+
+## Credits
+
+- [Three.js](https://threejs.org) r160 (MIT), loaded from jsDelivr: core, OrbitControls, OutlineEffect, BufferGeometryUtils.
+- [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License), loaded from Google Fonts.
+- No models, images or sounds.
+- The prompts that produced it are in [docs/PROMPT.md](docs/PROMPT.md).
+
+This is a fan-made toy scene. It is not affiliated with Deutsche Bahn or BVG.
