@@ -32,10 +32,6 @@
   canvas.clouds { position: fixed; top: 0; left: 0; width: 200%; height: 100%; pointer-events: none; transform-origin: 25% 50%; will-change: transform; }   /* each layer holds the pattern twice, so the loop has no seam; the script slides it */
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
   #stage:active { cursor: grabbing; }
-  .tilt { display: none; } body.tiltshift .tilt { display: block; }   /* a trial: only with ?debug=tiltshift */
-  .tilt i { position: fixed; inset: 0; pointer-events: none; }   /* tilt-shift: the top and bottom of the picture go out of focus, as in a photograph of a model; two blurs laid over each other, so the softness grows towards the edges */
-  .tilt i:nth-child(1) { -webkit-backdrop-filter: blur(1.6px); backdrop-filter: blur(1.6px); -webkit-mask-image: linear-gradient(#000, transparent 36%, transparent 66%, #000); mask-image: linear-gradient(#000, transparent 36%, transparent 66%, #000); }
-  .tilt i:nth-child(2) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); -webkit-mask-image: linear-gradient(#000, transparent 22%, transparent 80%, #000); mask-image: linear-gradient(#000, transparent 22%, transparent 80%, #000); }
   .clock { position: fixed; left: max(24px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); pointer-events: none; color: var(--ink); transition: color 1s ease; }
   .clock::before { content: ''; position: absolute; inset: -46px -90px -60px -70px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.62), rgba(255,255,255,0)); transition: opacity 1s ease; }
   body.night .clock::before { background: radial-gradient(closest-side, rgba(30,34,70,.6), rgba(30,34,70,0)); }
@@ -92,7 +88,6 @@
 <canvas class="clouds" id="clouds-far" aria-hidden="true"></canvas>
 <canvas class="clouds" id="clouds-near" aria-hidden="true"></canvas>
 <canvas id="stage" tabindex="0" aria-label="3D diorama of a small railway station, first in Berlin, then in Weimar. Drag to orbit, scroll or pinch to zoom."></canvas>
-<div class="tilt" aria-hidden="true"><i></i><i></i></div>
 
 <section class="clock" aria-label="Departure countdown">
   <p class="count" id="count" role="timer"><b id="cd">0</b><i>d</i><b id="ch">00</b><i>h</i><b id="cm">00</b><i>m</i><b id="cs">00</b><i>s</i></p>
@@ -2078,50 +2073,6 @@ addEventListener('resize', () => resize(false));
 if (STILL) { $('count').parentElement.style.transition = 'none'; document.body.classList.add('still'); }
 controls.autoRotate = !RM && !STILL;                             // slow orbit; drag and zoom any time
 
-/* tilt-shift: the band in focus follows the island on the screen, so its far side and its near edge go soft however the camera stands */
-const TILT = Q.get('debug') === 'tiltshift', tiltEl = [...document.querySelectorAll('.tilt i')], _tv = new THREE.Vector3(); let tiltSig = '', tiltK = -1;
-const tiltP = { on: true, blur: 7, innerBlur: 2.6, centre: .62, width: .42, falloff: 1, saturation: 1.1, zoom: .8, maxZoom: 2, topFade: 62, lowFade: 18, lowKeep: .15 };
-try { Object.assign(tiltP, JSON.parse(Q.get('tilt') || '{}')); } catch (e) {}   // ?tilt={"blur":6} tries other values   // centre and width of the sharp band are fractions of the island's height on the screen
-function tiltStyle() {
-  document.body.classList.toggle('tiltshift', TILT && tiltP.on); canvas.style.filter = TILT && tiltP.on && tiltP.saturation !== 1 ? `saturate(${tiltP.saturation})` : '';
-  tiltSig = ''; tiltK = -1;
-}
-function tiltStrength() {                                        // as with a real lens: the closer the camera, the shallower the focus; from straight above everything is equally far away and so sharp; near the ground the tall houses spoil the trick, so it eases off
-  const z = Math.min(tiltP.maxZoom, Math.pow(fitDist() / camera.position.distanceTo(tgt), tiltP.zoom)), el = 90 - controls.getPolarAngle() * 180 / Math.PI;
-  const top = 1 - Math.min(1, Math.max(0, (el - tiltP.topFade) / Math.max(1, 76 - tiltP.topFade))), low = tiltP.lowKeep + (1 - tiltP.lowKeep) * Math.min(1, Math.max(0, el / Math.max(1, tiltP.lowFade)));
-  return z * top * top * (3 - 2 * top) * low;
-}
-function stepTilt() {
-  if (!TILT || !tiltP.on) return;
-  const k = Math.round(tiltStrength() * 20) / 20;
-  if (k !== tiltK) { tiltK = k; [tiltP.innerBlur, tiltP.blur].forEach((b, i) => { tiltEl[i].style.webkitBackdropFilter = tiltEl[i].style.backdropFilter = `blur(${(b * k).toFixed(2)}px)`; }); }
-  let lo = 1e9, hi = -1e9;
-  for (const x of [-24, 24]) for (const y of [0, 9]) for (const z of [-15, 15]) { const v = _tv.set(x, y, z).project(camera).y; lo = Math.min(lo, v); hi = Math.max(hi, v); }
-  const top = Math.round((1 - hi) * 50), bot = Math.round((1 - lo) * 50), sp = bot - top, a = top + sp * (tiltP.centre - tiltP.width / 2), b = top + sp * (tiltP.centre + tiltP.width / 2), f = sp * tiltP.falloff, sig = top + ':' + bot;
-  if (sig === tiltSig || !(sp > 0)) return; tiltSig = sig;
-  const m = [`linear-gradient(#000 ${a - f * .36}%, transparent ${a}%, transparent ${b}%, #000 ${b + f * .3}%)`, `linear-gradient(#000 ${a - f * .6}%, transparent ${a - f * .16}%, transparent ${b + f * .1}%, #000 ${b + f * .5}%)`];
-  tiltEl.forEach((e, i) => { e.style.webkitMaskImage = e.style.maskImage = m[i]; });
-}
-if (TILT) {                                                      // ?debug=tiltshift: the effect, and a panel of sliders to tune it
-  tiltStyle();
-  import('three/addons/libs/lil-gui.module.min.js').then(({ GUI }) => {
-    const gui = new GUI({ title: 'Tilt-shift' }), ch = () => tiltStyle();
-    gui.add(tiltP, 'on').name('enabled').onChange(ch);
-    gui.add(tiltP, 'blur', 0, 16, .1).name('blur at the edges (px)').onChange(ch);
-    gui.add(tiltP, 'innerBlur', 0, 8, .1).name('blur near the band (px)').onChange(ch);
-    gui.add(tiltP, 'centre', 0, 1, .01).name('focus centre').onChange(ch);
-    gui.add(tiltP, 'width', 0, 1, .01).name('focus width').onChange(ch);
-    gui.add(tiltP, 'falloff', .1, 3, .05).name('falloff length').onChange(ch);
-    gui.add(tiltP, 'saturation', .8, 1.6, .01).onChange(ch);
-    gui.add(tiltP, 'zoom', 0, 2, .05).name('grows with zoom').onChange(ch);
-    gui.add(tiltP, 'maxZoom', 1, 5, .1).name('zoom limit (×)').onChange(ch);
-    gui.add(tiltP, 'topFade', 30, 85, 1).name('fades from above (°)').onChange(ch);
-    gui.add(tiltP, 'lowFade', 0, 30, 1).name('eases near ground (°)').onChange(ch);
-    gui.add(tiltP, 'lowKeep', 0, 1, .05).name('kept at ground level').onChange(ch);
-    gui.add({ copy() { const t = JSON.stringify(tiltP); console.log(t); if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {}); } }, 'copy').name('copy settings');
-    gui.add({ reset() { gui.reset(); } }, 'reset');
-  }).catch(() => {});
-}
 /* ------------------------------------------------------------------ loop */
 let last = performance.now(), frames = 0, shadowSig = '';
 function drawScene() {                                           // colour pass, then the ink pass over the outlined meshes only
@@ -2136,7 +2087,7 @@ function tick(t) {
   const now = nowMs(), target = FORCE ? (FORCE === 'night' ? 1 : 0) : nightAt(new Date(now));
   nightAmt = nightAmt < 0 || STILL || RM ? target : nightAmt + (target - nightAmt) * Math.min(1, dt * 1.5);
   applyNight(nightAmt); stepTrip(dt, now, nightAmt); stepClock(now); updatePetals(petT); updateSmoke(petT); stepClub(petT, nightAmt);
-  updateCrows(dt, age); controls.update(); stepTilt(); stepSky(dt);
+  updateCrows(dt, age); controls.update(); stepSky(dt);
   const sig = (seq ? 'q' : '') + train.visible + train.position.x.toFixed(2) + roots.berlin.visible + roots.berlin.position.x.toFixed(1) + roots.weimar.visible + roots.weimar.position.x.toFixed(1) + (arms[0] ? (arms[0].rotation.x + arms[0].rotation.z).toFixed(2) : '');
   if (seq || sig !== shadowSig || frames < 3) { shadowSig = sig; renderer.shadowMap.needsUpdate = true; }   // rebake only while the train, the barriers or the islands move
   renderer.info.reset();
