@@ -32,6 +32,7 @@
   canvas.clouds { position: fixed; top: 0; left: 0; width: 200%; height: 100%; pointer-events: none; transform-origin: 25% 50%; will-change: transform; }   /* each layer holds the pattern twice, so the loop has no seam; the script slides it */
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
   #stage:active { cursor: grabbing; }
+  .tilt { display: none; } body.tiltshift .tilt { display: block; }   /* a trial: only with ?debug=tiltshift */
   .tilt i { position: fixed; inset: 0; pointer-events: none; }   /* tilt-shift: the top and bottom of the picture go out of focus, as in a photograph of a model; two blurs laid over each other, so the softness grows towards the edges */
   .tilt i:nth-child(1) { -webkit-backdrop-filter: blur(1.6px); backdrop-filter: blur(1.6px); -webkit-mask-image: linear-gradient(#000, transparent 36%, transparent 66%, #000); mask-image: linear-gradient(#000, transparent 36%, transparent 66%, #000); }
   .tilt i:nth-child(2) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); -webkit-mask-image: linear-gradient(#000, transparent 22%, transparent 80%, #000); mask-image: linear-gradient(#000, transparent 22%, transparent 80%, #000); }
@@ -256,6 +257,11 @@ function seg(mat, a, b, r, n = 5, r2 = r) {   // a stick from a to b
 function wire(mat, a, b, sag, n = 8, r = 0.028) {
   let p = a.clone();
   for (let i = 1; i <= n; i++) { const t = i / n, q = a.clone().lerp(b, t); q.y -= sag * 4 * t * (1 - t); seg(mat, p, q, r, 3); p = q; }
+}
+function snowHeap(x, y, z, sx, sz, h, a, rx = 0) {                // a drift of snow lying on a roof: an uneven rim, flat underneath, no two alike
+  const q = new THREE.IcosahedronGeometry(1, 3), p = q.attributes.position;
+  for (let i = 0; i < p.count; i++) { const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i), an = Math.atan2(vz, vx), k = 1 + .09 * Math.sin(an * 3 + a) + .07 * Math.sin(an * 7 + a * 2.3) + .05 * Math.sin(vx * 9 + a); p.setXYZ(i, vx * k * sx, Math.pow(Math.max(0, vy), .6) * h * (1 + .3 * Math.sin(vx * 5 + vz * 3 + a)), vz * k * sz); }
+  q.computeVertexNormals(); add(SNOW, q, x, y, z, rx, 0, 0);
 }
 function blob(mat, r, x, y, z, sy = 1, detail = 2, lump = 0.16) {   // a soft lumpy ball
   const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, a = rr(0, 9), b = rr(0, 9), c = rr(0, 9);
@@ -604,7 +610,7 @@ function buildStation(kind) {
   gable(TEAL, WALL, 6, 4.2, 1.8, 3.3, .6, .22, TEALD, 3);
   win(3, 3.55, 0, .8, .6, 2, true); win(-3, 3.55, 0, .8, .6, 3, true);
   for (const dx of [-1.7, 1.7]) { box(WALL, 1.1, 1.0, 1.1, dx, 3.6, 1.12); add(TEAL, prism([[-.75, 0], [.75, 0], [0, .52]], 1.4), dx, 4.6, 1.05); win(dx, 3.98, 1.67, .62, .44, 0, true); }
-  add(TEAL, new THREE.BoxGeometry(4.7, .15, 1.8), 0, 3.02, 2.92, Math.atan2(.38, 1.5), 0, 0); add(SNOW, new THREE.BoxGeometry(4.3, .09, .95), 0, 3.21, 2.56, Math.atan2(.38, 1.5), 0, 0); add(TEALD, new THREE.BoxGeometry(4.8, .1, .12), 0, 2.84, 3.78);
+  add(TEAL, new THREE.BoxGeometry(4.7, .15, 1.8), 0, 3.02, 2.92, Math.atan2(.38, 1.5), 0, 0); for (const [x, z, sx, sz, h, a] of [[-.45, 2.52, 1.75, .42, .13, .7], [1.45, 2.78, .6, .3, .09, 3.3], [-1.6, 3.05, .45, .24, .07, 5.1]]) snowHeap(x, 3.1 - .253 * (z - 2.92), z, sx, sz, h, a, Math.atan2(.38, 1.5)); add(TEALD, new THREE.BoxGeometry(4.8, .1, .12), 0, 2.84, 3.78);
   for (const x of [-2.15, 2.15]) box(TRIM, .15, 2.78, .15, x, 0, 3.5);
   box(TRIM, 4.45, .13, .13, 0, 2.66, 3.5);
   box(TRIM, 3.14, .94, .1, 0, 2.98, 3.5);                                     // sign frame above the porch
@@ -628,7 +634,7 @@ function buildStation(kind) {
   let rg = new THREE.PlaneGeometry(5.1, 2.75, 34, 1).rotateX(-Math.PI / 2); const rp = rg.attributes.position;
   for (let i = 0; i < rp.count; i++) rp.setY(i, Math.round((rp.getX(i) / 5.1 + .5) * 34) % 2 ? .055 : -.015);
   rg = rg.toNonIndexed(); rg.computeVertexNormals();
-  add(SNOW, new THREE.BoxGeometry(4.7, .09, 1.5), xm, y0 + 2.98, -3.25, -.115, 0, 0);
+  for (const [x, z, sx, sz, h, a] of [[xm - .35, -3.3, 2.0, .6, .14, 1.3], [xm + 1.55, -2.95, .75, .5, .11, 4.1], [xm - 1.65, -2.6, .5, .36, .08, 2.2], [xm + .3, -2.3, .42, .28, .07, 5.6]]) snowHeap(x, y0 + 2.9 + (z + 2.75) * .115, z, sx, sz, h, a, -.115);   // snow lying on the roof in drifts
   add(M(0x8fb6cc), rg, xm, y0 + 2.86, -2.75, -.115, 0, 0);    add(M(0x6f95ab), new THREE.BoxGeometry(5.0, .07, 2.66), xm, y0 + 2.79, -2.75, -.115, 0, 0);
   box(STEEL, 5.0, .12, .1, xm, y0 + 2.86, -1.52); box(STEEL, 4.5, .1, .1, xm, y0 + 2.68, -1.95);
   face(posterTex, .62, .78, x0 + 1.0, y0 + .55, -3.595, 0);
@@ -2073,8 +2079,10 @@ if (STILL) { $('count').parentElement.style.transition = 'none'; document.body.c
 controls.autoRotate = !RM && !STILL;                             // slow orbit; drag and zoom any time
 
 /* tilt-shift: the band in focus follows the island on the screen, so its far side and its near edge go soft however the camera stands */
-const tiltEl = [...document.querySelectorAll('.tilt i')], _tv = new THREE.Vector3(); let tiltSig = '';
+const TILT = Q.get('debug') === 'tiltshift', tiltEl = [...document.querySelectorAll('.tilt i')], _tv = new THREE.Vector3(); let tiltSig = '';
+if (TILT) document.body.classList.add('tiltshift');
 function stepTilt() {
+  if (!TILT) return;
   let lo = 1e9, hi = -1e9;
   for (const x of [-24, 24]) for (const y of [0, 9]) for (const z of [-15, 15]) { const v = _tv.set(x, y, z).project(camera).y; lo = Math.min(lo, v); hi = Math.max(hi, v); }
   const top = Math.round((1 - hi) * 50), bot = Math.round((1 - lo) * 50), sp = bot - top, a = top + sp * .36, b = bot - sp * .2, sig = top + ':' + bot;
