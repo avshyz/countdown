@@ -2080,15 +2080,34 @@ controls.autoRotate = !RM && !STILL;                             // slow orbit; 
 
 /* tilt-shift: the band in focus follows the island on the screen, so its far side and its near edge go soft however the camera stands */
 const TILT = Q.get('debug') === 'tiltshift', tiltEl = [...document.querySelectorAll('.tilt i')], _tv = new THREE.Vector3(); let tiltSig = '';
-if (TILT) document.body.classList.add('tiltshift');
+const tiltP = { on: true, blur: 4, innerBlur: 1.6, centre: .58, width: .44, falloff: 1, saturation: 1 };   // centre and width of the sharp band are fractions of the island's height on the screen
+function tiltStyle() {
+  document.body.classList.toggle('tiltshift', TILT && tiltP.on); canvas.style.filter = TILT && tiltP.on && tiltP.saturation !== 1 ? `saturate(${tiltP.saturation})` : '';
+  [tiltP.innerBlur, tiltP.blur].forEach((b, i) => { tiltEl[i].style.webkitBackdropFilter = tiltEl[i].style.backdropFilter = `blur(${b}px)`; }); tiltSig = '';
+}
 function stepTilt() {
-  if (!TILT) return;
+  if (!TILT || !tiltP.on) return;
   let lo = 1e9, hi = -1e9;
   for (const x of [-24, 24]) for (const y of [0, 9]) for (const z of [-15, 15]) { const v = _tv.set(x, y, z).project(camera).y; lo = Math.min(lo, v); hi = Math.max(hi, v); }
-  const top = Math.round((1 - hi) * 50), bot = Math.round((1 - lo) * 50), sp = bot - top, a = top + sp * .36, b = bot - sp * .2, sig = top + ':' + bot;
+  const top = Math.round((1 - hi) * 50), bot = Math.round((1 - lo) * 50), sp = bot - top, a = top + sp * (tiltP.centre - tiltP.width / 2), b = top + sp * (tiltP.centre + tiltP.width / 2), f = sp * tiltP.falloff, sig = top + ':' + bot;
   if (sig === tiltSig || !(sp > 0)) return; tiltSig = sig;
-  const m = [`linear-gradient(#000 ${a - sp * .36}%, transparent ${a}%, transparent ${b}%, #000 ${b + sp * .3}%)`, `linear-gradient(#000 ${a - sp * .6}%, transparent ${a - sp * .16}%, transparent ${b + sp * .1}%, #000 ${b + sp * .5}%)`];
+  const m = [`linear-gradient(#000 ${a - f * .36}%, transparent ${a}%, transparent ${b}%, #000 ${b + f * .3}%)`, `linear-gradient(#000 ${a - f * .6}%, transparent ${a - f * .16}%, transparent ${b + f * .1}%, #000 ${b + f * .5}%)`];
   tiltEl.forEach((e, i) => { e.style.webkitMaskImage = e.style.maskImage = m[i]; });
+}
+if (TILT) {                                                      // ?debug=tiltshift: the effect, and a panel of sliders to tune it
+  tiltStyle();
+  import('three/addons/libs/lil-gui.module.min.js').then(({ GUI }) => {
+    const gui = new GUI({ title: 'Tilt-shift' }), ch = () => tiltStyle();
+    gui.add(tiltP, 'on').name('enabled').onChange(ch);
+    gui.add(tiltP, 'blur', 0, 16, .1).name('blur at the edges (px)').onChange(ch);
+    gui.add(tiltP, 'innerBlur', 0, 8, .1).name('blur near the band (px)').onChange(ch);
+    gui.add(tiltP, 'centre', 0, 1, .01).name('focus centre').onChange(ch);
+    gui.add(tiltP, 'width', 0, 1, .01).name('focus width').onChange(ch);
+    gui.add(tiltP, 'falloff', .1, 3, .05).name('falloff length').onChange(ch);
+    gui.add(tiltP, 'saturation', .8, 1.6, .01).onChange(ch);
+    gui.add({ copy() { const t = JSON.stringify(tiltP); console.log(t); if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {}); } }, 'copy').name('copy settings');
+    gui.add({ reset() { gui.reset(); } }, 'reset');
+  }).catch(() => {});
 }
 /* ------------------------------------------------------------------ loop */
 let last = performance.now(), frames = 0, shadowSig = '';
