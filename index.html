@@ -96,7 +96,7 @@
 <section class="clock" aria-label="Departure countdown">
   <p class="count" id="count" role="timer"><b id="cd">0</b><i>d</i><b id="ch">00</b><i>h</i><b id="cm">00</b><i>m</i><b id="cs">00</b><i>s</i></p>
   <p class="count" id="done">Departed</p>
-  <p class="line" id="line1">until the train leaves Berlin</p>
+  <p class="line" id="line1">to departure</p>
   <p class="cap" id="cap">Tue 22 Dec • 07:36 • Berlin to Weimar</p>
 </section>
 <div class="fail" id="fail">This diorama needs WebGL, which is not available in this browser.</div>
@@ -1907,7 +1907,7 @@ function stepClock(now) {
   let head = '', line, sub;
   if (trip === 'slide') { head = 'On our way'; line = 'Next stop: Weimar'; sub = 'Tue 22 Dec • arriving 09:50'; }
   else if (inWeimar) { sub = 'Tue 22 Dec • 09:50 • Weimar'; if (trip === 'arrived') { head = 'Arrived'; line = 'Welcome to Weimar'; } else if (left > 0) line = 'until we arrive in Weimar'; else { head = 'Arriving'; line = 'The train is pulling in to Weimar'; } }
-  else { sub = 'Tue 22 Dec • 07:36 • Berlin to Weimar'; if (left > 0) line = 'until the train leaves Berlin'; else { head = 'Departing'; line = 'The train is leaving Berlin'; } }
+  else { sub = 'Tue 22 Dec • 07:36 • Berlin to Weimar'; if (left > 0) line = 'to departure'; else { head = 'Departing'; line = 'The train is leaving Berlin'; } }
   if (sec !== lastSec) {
     lastSec = sec;
     const q = Math.ceil(left / 1000), v = [Math.floor(q / 86400), Math.floor(q % 86400 / 3600), Math.floor(q % 3600 / 60), q % 60];
